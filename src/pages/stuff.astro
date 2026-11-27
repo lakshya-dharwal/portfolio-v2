@@ -1,0 +1,50 @@
+---
+import Base from '../layouts/Base.astro';
+import ProjectCards from '../components/ProjectCards.astro';
+import OpenSource from '../components/OpenSource.astro';
+import { profile } from '../data/site';
+---
+
+<Base title="Stuff · Lakshya Dharwal" description="Things I've built: tools for medicine, genomics and the people who work on both." active="stuff">
+  <header class="head">
+    <p class="eyebrow rv">Things I wanted to exist</p>
+    <h1 class="title rv">Stuff</h1>
+    <p class="sub rv">Mostly medicine, some genomics. A few are live, the rest you can read the source of.</p>
+  </header>
+
+  <section class="sec first">
+    <ProjectCards />
+  </section>
+
+  <section class="sec">
+    <div class="sec__head rv">
+      <h2 class="sec__title">Open source</h2>
+      <a class="sec__aside" href={profile.links.github} target="_blank" rel="noopener">All of it on GitHub ↗</a>
+    </div>
+    <OpenSource />
+  </section>
+</Base>
+
+<style>
+  .head {
+    margin-top: 8px;
+  }
+  .title {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(52px, 9vw, 80px);
+    line-height: 1;
+    letter-spacing: -0.035em;
+    margin: 12px 0 0;
+  }
+  .sub {
+    margin: 20px 0 0;
+    font-size: 19px;
+    line-height: 1.6;
+    color: var(--muted);
+    max-width: 34em;
+  }
+  .first {
+    margin-top: 48px;
+  }
+</style>

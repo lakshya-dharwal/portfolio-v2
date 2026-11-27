@@ -94,6 +94,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id }),
       });
+      if (r.status === 204) return clearInterval(timer); // counter not configured
       if (!r.ok) return;
       const { live, total } = await r.json();
       nEl.textContent = String(Math.max(1, live));
@@ -101,7 +102,7 @@
       box.hidden = false;
     } catch {}
   };
+  const timer = setInterval(ping, 30_000);
   ping();
-  setInterval(ping, 30_000);
   document.addEventListener('visibilitychange', ping);
 </script>

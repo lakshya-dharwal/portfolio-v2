@@ -9,7 +9,7 @@ source:
 draft: true
 ---
 
-This is placeholder text. Each post is one markdown file in `src/content/blog/`. The file name becomes the URL, so `my-first-post.md` lives at `/blog/my-first-post`.
+This is placeholder text. Each post is one markdown file in `src/content/writing/`. The file name becomes the URL, so `my-first-post.md` lives at `/writing/my-first-post`.
 
 ## The claim
 

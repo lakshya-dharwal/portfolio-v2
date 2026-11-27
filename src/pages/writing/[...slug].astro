@@ -16,9 +16,9 @@ const { Content } = await render(post);
 const d = post.data;
 ---
 
-<Base title={`${d.title} · Lakshya Dharwal`} description={d.summary} active="blog">
+<Base title={`${d.title} · Lakshya Dharwal`} description={d.summary} active="writing">
   <article class="post">
-    <a class="back" href="/blog"><span aria-hidden="true">←</span> All posts</a>
+    <a class="back" href="/writing"><span aria-hidden="true">←</span> All writing</a>
 
     <p class="eyebrow kind">{d.kind}{d.draft && ' · draft'}</p>
     <h1 class="title">{d.title}</h1>
@@ -40,15 +40,15 @@ const d = post.data;
     </div>
 
     <nav class="pager" aria-label="More posts">
-      {older ? <a href={`/blog/${older.id}`}><span class="eyebrow">Older</span>{older.data.title}</a> : <span></span>}
-      {newer && <a class="r" href={`/blog/${newer.id}`}><span class="eyebrow">Newer</span>{newer.data.title}</a>}
+      {older ? <a href={`/writing/${older.id}`}><span class="eyebrow">Older</span>{older.data.title}</a> : <span></span>}
+      {newer && <a class="r" href={`/writing/${newer.id}`}><span class="eyebrow">Newer</span>{newer.data.title}</a>}
     </nav>
   </article>
 </Base>
 
 <style>
   .post {
-    margin-top: 56px;
+    margin-top: 0;
   }
   .back {
     display: inline-block;

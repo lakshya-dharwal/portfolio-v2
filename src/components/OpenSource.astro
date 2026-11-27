@@ -1,0 +1,28 @@
+---
+import { openSource } from '../data/site';
+---
+
+    <ul class="list rv">
+      {openSource.map((r) => (
+        <li>
+          <a class="leader" href={`https://github.com/${r.repo}`} target="_blank" rel="noopener">
+            <span class="leader__main repo">{r.repo}</span>
+            <span class="leader__fill"></span>
+            <span class="leader__meta">{r.lang}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+
+<style>
+  .list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .repo {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--accent-ink);
+  }
+</style>

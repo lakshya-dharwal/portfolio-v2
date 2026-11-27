@@ -1,0 +1,358 @@
+---
+// A small dotted globe that turns to each place in order and draws the hop between them.
+// Land dots are precomputed (scripts/make-globe-dots.mjs); projection math is hand-rolled.
+import { places } from '../data/site';
+const pad = (n: number) => String(n).padStart(2, '0');
+const first = places[0];
+---
+
+<div class="gl rv" data-places={JSON.stringify(places)}>
+  <div class="gl__head">
+    <p class="eyebrow">Atlas · {pad(places.length)} places</p>
+    <p class="gl__n"><span class="gl__i">01</span> / {pad(places.length)}</p>
+  </div>
+
+  <div class="gl__stage">
+    <canvas class="gl__canvas" role="img" aria-label="Globe showing places I've lived and worked"></canvas>
+  </div>
+
+  <div class="gl__now">
+    <div class="gl__txt">
+      <p class="gl__city serif">{first.city}<span class="gl__what">{first.what}</span></p>
+      <p class="gl__note" aria-live="polite">{first.note}</p>
+    </div>
+    <div class="gl__ctrl">
+      <button class="gl__prev" type="button" aria-label="Previous place">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M13 8H3M7 4 3 8l4 4"></path></svg>
+      </button>
+      <button class="gl__play" type="button" aria-label="Pause" aria-pressed="true">
+        <svg class="i-pause" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M5.5 3.5v9M10.5 3.5v9"></path></svg>
+        <svg class="i-play" width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><path d="M5 3.2v9.6L12.5 8z"></path></svg>
+      </button>
+      <button class="gl__next" type="button" aria-label="Next place">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 8h10M9 4l4 4-4 4"></path></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .gl {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--card);
+    padding: 18px 18px 14px;
+  }
+  .gl__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .gl__n {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .gl__stage {
+    position: relative;
+    margin: 6px auto 0;
+    width: 100%;
+    max-width: 300px;
+    aspect-ratio: 1;
+  }
+  .gl__canvas {
+    width: 100%;
+    height: 100%;
+  }
+  .gl__now {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 4px;
+  }
+  .gl__txt {
+    flex: 1;
+    min-width: 0;
+  }
+  .gl__city {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    margin: 0;
+    font-size: 22px;
+    line-height: 1.2;
+  }
+  .gl__what {
+    font-family: var(--sans);
+    font-size: 12.5px;
+    color: var(--accent-ink);
+  }
+  .gl__note {
+    margin: 4px 0 0;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--muted);
+    min-height: 3em;
+  }
+  .gl__ctrl {
+    display: flex;
+    flex: none;
+    margin-right: -6px;
+  }
+  .gl__ctrl button {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    color: var(--muted);
+    transition: color 0.2s, background 0.2s;
+  }
+  .gl__ctrl button:hover {
+    color: var(--text);
+    background: var(--accent-soft);
+  }
+  .gl__play svg {
+    grid-area: 1 / 1;
+  }
+  .gl__play[aria-pressed='true'] .i-play,
+  .gl__play[aria-pressed='false'] .i-pause {
+    display: none;
+  }
+</style>
+
+<script>
+  import dots from '../data/globe-dots.json';
+
+  type Place = { city: string; what: string; note: string; lat: number; lon: number };
+  const root = document.querySelector<HTMLElement>('.gl')!;
+  const places: Place[] = JSON.parse(root.dataset.places!);
+  const canvas = root.querySelector<HTMLCanvasElement>('.gl__canvas')!;
+  const ctx = canvas.getContext('2d')!;
+  const cityEl = root.querySelector<HTMLElement>('.gl__city')!;
+  const noteEl = root.querySelector<HTMLElement>('.gl__note')!;
+  const iEl = root.querySelector<HTMLElement>('.gl__i')!;
+  const playBtn = root.querySelector<HTMLButtonElement>('.gl__play')!;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const RAD = Math.PI / 180;
+  const pts = (dots as [number, number][]).map(([lon, lat]) => ({ lon: lon * RAD, sl: Math.sin(lat * RAD), cl: Math.cos(lat * RAD) }));
+
+  // theme colours, re-read when the theme flips
+  let col = { text: '#fff', accent: '#39ff14', line: 'rgba(255,255,255,.15)', bg: '#000' };
+  const readColors = () => {
+    const cs = getComputedStyle(document.documentElement);
+    col = {
+      text: cs.getPropertyValue('--text').trim(),
+      accent: cs.getPropertyValue('--accent').trim(),
+      line: cs.getPropertyValue('--line-strong').trim(),
+      bg: cs.getPropertyValue('--bg').trim(),
+    };
+  };
+  readColors();
+  new MutationObserver(readColors).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+  // size
+  let W = 0, R = 0, dpr = 1;
+  const resize = () => {
+    dpr = Math.min(2, devicePixelRatio || 1);
+    W = canvas.clientWidth;
+    canvas.width = canvas.height = Math.round(W * dpr);
+    R = W * 0.44;
+  };
+  resize();
+  addEventListener('resize', () => { resize(); draw(performance.now()); });
+
+  // view centre (degrees). Sit the camera a bit south of the place so the pin rides high.
+  const viewOf = (p: Place) => ({ lon: p.lon, lat: Math.max(-40, Math.min(50, p.lat * 0.75 - 6)) });
+  let view = viewOf(places[0]);
+
+  // orthographic projection around the current view
+  const project = (lon: number, sl: number, cl: number, lift = 1) => {
+    const dl = lon - view.lon * RAD;
+    const s0 = Math.sin(view.lat * RAD), c0 = Math.cos(view.lat * RAD);
+    const cosc = s0 * sl + c0 * cl * Math.cos(dl);
+    return { x: R * lift * cl * Math.sin(dl), y: -R * lift * (c0 * sl - s0 * cl * Math.cos(dl)), z: cosc };
+  };
+  const projectDeg = (lon: number, lat: number, lift = 1) => project(lon * RAD, Math.sin(lat * RAD), Math.cos(lat * RAD), lift);
+
+  // great-circle path between two places, lifted off the surface in the middle
+  const vec = (p: Place) => [Math.cos(p.lat * RAD) * Math.cos(p.lon * RAD), Math.cos(p.lat * RAD) * Math.sin(p.lon * RAD), Math.sin(p.lat * RAD)];
+  const arc = (a: Place, b: Place, n = 64) => {
+    const A = vec(a), B = vec(b);
+    const om = Math.acos(Math.max(-1, Math.min(1, A[0] * B[0] + A[1] * B[1] + A[2] * B[2])));
+    const out: { lon: number; lat: number; lift: number }[] = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      const k1 = Math.sin((1 - t) * om) / Math.sin(om), k2 = Math.sin(t * om) / Math.sin(om);
+      const v = [k1 * A[0] + k2 * B[0], k1 * A[1] + k2 * B[1], k1 * A[2] + k2 * B[2]];
+      out.push({ lon: Math.atan2(v[1], v[0]) / RAD, lat: Math.asin(v[2]) / RAD, lift: 1 + 0.12 * Math.sin(Math.PI * t) * Math.min(1, om) });
+    }
+    return out;
+  };
+
+  let cur = 0;
+  let leg: { path: ReturnType<typeof arc>; k: number } | null = null; // current hop and how much of it is drawn
+  const trails: ReturnType<typeof arc>[] = [];
+
+  // tokens are #rrggbb; canvas wants rgba()
+  const withAlpha = (hex: string, a: number) => {
+    const n = parseInt(hex.replace('#', '').slice(0, 6), 16);
+    return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+  };
+
+  const strokePath = (path: ReturnType<typeof arc>, upto: number, style: string, width: number) => {
+    ctx.strokeStyle = style;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    let pen = false;
+    const last = Math.floor(upto * (path.length - 1));
+    for (let i = 0; i <= last; i++) {
+      const q = path[i];
+      const p = projectDeg(q.lon, q.lat, q.lift);
+      const vis = p.z > 0 || Math.hypot(p.x, p.y) > R;
+      if (!vis) { pen = false; continue; }
+      pen ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y);
+      pen = true;
+    }
+    ctx.stroke();
+  };
+
+  const draw = (now: number) => {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, W);
+    ctx.translate(W / 2, W / 2);
+
+    // body + rim
+    const g = ctx.createRadialGradient(-R * 0.35, -R * 0.4, R * 0.1, 0, 0, R);
+    g.addColorStop(0, withAlpha(col.accent, 0.1));
+    g.addColorStop(1, withAlpha(col.accent, 0.02));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, R, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = col.line;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // land: front hemisphere only, fading toward the limb
+    const dot = Math.max(0.8, W / 260);
+    ctx.fillStyle = col.text;
+    for (const p of pts) {
+      const q = project(p.lon, p.sl, p.cl);
+      if (q.z <= 0.02) continue;
+      ctx.globalAlpha = 0.08 + 0.42 * q.z;
+      ctx.fillRect(q.x - dot / 2, q.y - dot / 2, dot, dot);
+    }
+    ctx.globalAlpha = 1;
+
+    // past hops, then the one in flight
+    for (const t of trails) strokePath(t, 1, withAlpha(col.accent, 0.35), 1);
+    if (leg) {
+      strokePath(leg.path, leg.k, col.accent, 1.6);
+      const q = leg.path[Math.floor(leg.k * (leg.path.length - 1))];
+      const p = projectDeg(q.lon, q.lat, q.lift);
+      if (leg.k > 0 && leg.k < 1 && (p.z > 0 || Math.hypot(p.x, p.y) > R)) {
+        ctx.fillStyle = col.accent;
+        ctx.shadowColor = col.accent;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+    }
+
+    // pins
+    places.forEach((pl, i) => {
+      const p = projectDeg(pl.lon, pl.lat);
+      if (p.z <= 0) return;
+      const on = i === cur && !leg;
+      if (on) {
+        const pulse = ((now / 1600) % 1);
+        ctx.strokeStyle = withAlpha(col.accent, 1 - pulse);
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 3 + pulse * 12, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = on ? col.accent : withAlpha(col.text, 0.45);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, on ? 3.4 : 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      if (on) {
+        ctx.font = `500 11.5px Geist, system-ui, sans-serif`;
+        ctx.fillStyle = col.text;
+        ctx.fillText(pl.city, p.x + 8, p.y + 4);
+      }
+    });
+  };
+
+  const setText = (i: number) => {
+    const p = places[i];
+    cityEl.firstChild!.textContent = p.city;
+    cityEl.querySelector('.gl__what')!.textContent = p.what;
+    noteEl.textContent = p.note;
+    iEl.textContent = String(i + 1).padStart(2, '0');
+  };
+
+  const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  let anim: { from: typeof view; to: typeof view; t0: number; D: number } | null = null;
+
+  const go = (to: number) => {
+    to = (to + places.length) % places.length;
+    if (to === cur) return;
+    const a = places[cur], b = places[to];
+    if (leg) trails.push(leg.path);
+    leg = { path: arc(a, b), k: 0 };
+    const target = viewOf(b);
+    // spin the short way round
+    let dl = target.lon - view.lon;
+    if (dl > 180) dl -= 360;
+    if (dl < -180) dl += 360;
+    anim = { from: { ...view }, to: { lon: view.lon + dl, lat: target.lat }, t0: performance.now(), D: reduce ? 1 : 2000 };
+    cur = to;
+    setText(to);
+  };
+
+  let visible = true;
+  const loop = (now: number) => {
+    if (anim) {
+      const t = Math.min(1, (now - anim.t0) / anim.D);
+      const e = ease(t);
+      view = { lon: anim.from.lon + (anim.to.lon - anim.from.lon) * e, lat: anim.from.lat + (anim.to.lat - anim.from.lat) * e };
+      if (leg) leg.k = Math.max(0, Math.min(1, (t - 0.1) / 0.75));
+      if (t >= 1) {
+        anim = null;
+        if (leg) { trails.push(leg.path); leg = null; }
+      }
+    }
+    if (visible) draw(now);
+    requestAnimationFrame(loop);
+  };
+
+  // autoplay
+  let playing = !reduce;
+  let timer = 0;
+  const schedule = () => {
+    clearInterval(timer);
+    if (playing && visible) timer = window.setInterval(() => go(cur + 1), 5200);
+  };
+  const setPlaying = (v: boolean) => {
+    playing = v;
+    playBtn.setAttribute('aria-pressed', String(v));
+    playBtn.setAttribute('aria-label', v ? 'Pause' : 'Play');
+    schedule();
+  };
+  playBtn.addEventListener('click', () => setPlaying(!playing));
+  root.querySelector('.gl__next')!.addEventListener('click', () => { go(cur + 1); schedule(); });
+  root.querySelector('.gl__prev')!.addEventListener('click', () => { go(cur - 1); schedule(); });
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; schedule(); }).observe(root);
+
+  setText(0);
+  setPlaying(playing);
+  requestAnimationFrame(loop);
+</script>

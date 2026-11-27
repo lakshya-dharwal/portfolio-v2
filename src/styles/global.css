@@ -1,55 +1,35 @@
-@font-face {
-  font-family: 'Editorial';
-  src: url('/fonts/PPEditorialNew-Regular.woff2') format('woff2');
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Editorial';
-  src: url('/fonts/PPEditorialNew-Ultralight.woff2') format('woff2');
-  font-weight: 200;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Fraktion';
-  src: url('/fonts/PPFraktionMono-Regular.woff2') format('woff2');
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Fraktion';
-  src: url('/fonts/PPFraktionMono-Bold.woff2') format('woff2');
-  font-weight: 700;
-  font-display: swap;
-}
+/* Type: Newsreader (display serif) + Geist / Geist Mono, loaded from Google Fonts in Base.astro */
 
 /* ── tokens ─────────────────────────────────────────── */
 :root {
-  --serif: 'Editorial', 'Iowan Old Style', Georgia, serif;
-  --mono: 'Fraktion', ui-monospace, 'SF Mono', Menlo, monospace;
-  --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --serif: 'Newsreader', 'Iowan Old Style', Georgia, serif;
+  --mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
-  --side: 248px;
+  --side: 232px;
+  --side-closed: 72px;
   --main: 760px;
   --aside-w: 290px;
   --gutter: 20px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* light */
-  --bg: #f4f4ef;
-  --card: rgba(255, 255, 255, 0.55);
-  --card-hover: rgba(255, 255, 255, 0.9);
-  --text: #121412;
-  --muted: #5b625b;
-  --faint: #9aa19a;
-  --line: rgba(18, 20, 18, 0.1);
-  --line-strong: rgba(18, 20, 18, 0.18);
-  --accent: #2bd40a;
-  --accent-ink: #1a7d00;
-  --accent-soft: rgba(43, 212, 10, 0.13);
-  --land: rgba(18, 20, 18, 0.22);
-  --glow-a: rgba(57, 255, 20, 0.12);
-  --glow-b: rgba(57, 255, 20, 0.05);
+  /* light: Ben 10 jacket. Warm off-white, grass green */
+  --bg: #f1efe6;
+  --card: rgba(255, 253, 246, 0.55);
+  --card-hover: rgba(255, 253, 246, 0.85);
+  --glass: rgba(255, 253, 246, 0.42);
+  --glass-edge: rgba(255, 255, 255, 0.75);
+  --text: #1c1e19;
+  --muted: #5d6258;
+  --faint: #9a9d92;
+  --line: rgba(28, 30, 25, 0.1);
+  --line-strong: rgba(28, 30, 25, 0.18);
+  --accent: #3fb52f;
+  --accent-ink: #24801b;
+  --accent-soft: rgba(63, 181, 47, 0.14);
+  --blob: rgba(63, 181, 47, 0.32);
+  --glow-a: rgba(63, 181, 47, 0.1);
+  --glow-b: rgba(63, 181, 47, 0.05);
   color-scheme: light;
 }
 
@@ -57,16 +37,18 @@
   --bg: #070807;
   --card: rgba(255, 255, 255, 0.025);
   --card-hover: rgba(255, 255, 255, 0.05);
+  --glass: rgba(255, 255, 255, 0.04);
+  --glass-edge: rgba(255, 255, 255, 0.12);
   --text: #eceeea;
   --muted: #8d948d;
-  --faint: #545a54;
+  --faint: #5a6059;
   --line: rgba(236, 238, 234, 0.08);
   --line-strong: rgba(236, 238, 234, 0.16);
   /* Omnitrix green */
   --accent: #39ff14;
   --accent-ink: #6dff4d;
   --accent-soft: rgba(57, 255, 20, 0.1);
-  --land: rgba(236, 238, 234, 0.2);
+  --blob: rgba(57, 255, 20, 0.12);
   --glow-a: rgba(57, 255, 20, 0.07);
   --glow-b: rgba(57, 255, 20, 0.035);
   color-scheme: dark;
@@ -122,19 +104,96 @@ button {
   border-radius: 3px;
 }
 
+html[data-side='closed'] {
+  --side: var(--side-closed);
+}
+
+/* soft blurred blobs behind everything, so the glass cards have something to bend */
+.blobs {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.blobs i {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--blob);
+  filter: blur(90px);
+}
+.blobs i:nth-child(1) {
+  width: 42vw;
+  height: 42vw;
+  left: 30%;
+  top: -18vw;
+}
+.blobs i:nth-child(2) {
+  width: 30vw;
+  height: 30vw;
+  right: -8vw;
+  top: 55vh;
+  opacity: 0.7;
+}
+.blobs i:nth-child(3) {
+  width: 26vw;
+  height: 26vw;
+  left: 18%;
+  bottom: -14vw;
+  opacity: 0.6;
+}
+
+/* glass card: used for projects. --mx/--my come from the cursor (see Base) */
+.glass {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  transition: background 0.35s var(--ease), border-color 0.35s, box-shadow 0.35s var(--ease), transform 0.35s var(--ease);
+}
+.glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), var(--glass-edge), transparent 65%);
+  mix-blend-mode: soft-light;
+  transition: opacity 0.35s;
+}
+.glass:hover,
+.glass[open] {
+  background: var(--glass);
+  border-color: var(--glass-edge);
+  backdrop-filter: blur(18px) saturate(170%);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    0 12px 32px -18px rgba(0, 0, 0, 0.35);
+}
+.glass:hover {
+  transform: translateY(-2px);
+}
+.glass:hover::after {
+  opacity: 1;
+}
+
 /* ── page layout: sidebar | main | aside ─────────── */
 .page {
   margin-left: var(--side);
+  transition: margin-left 0.4s var(--ease);
   padding: 0 clamp(32px, 5vw, 88px);
   display: grid;
   grid-template-columns: minmax(0, var(--main));
   grid-template-areas: 'main' 'aside' 'foot';
-  column-gap: clamp(48px, 5vw, 88px);
+  justify-content: center;
+  column-gap: clamp(40px, 4vw, 64px);
 }
 .main {
   grid-area: main;
   min-width: 0;
-  padding-top: 64px;
+  padding-top: 48px;
 }
 .aside {
   grid-area: aside;
@@ -145,18 +204,21 @@ button {
   grid-area: foot;
   min-width: 0;
 }
-@media (min-width: 1360px) {
+@media (min-width: 1240px) {
   .page--aside {
     grid-template-columns: minmax(0, var(--main)) var(--aside-w);
     grid-template-areas: 'main aside' 'foot aside';
   }
   .aside {
     margin-top: 0;
-    padding-top: 64px;
+    padding-top: 48px;
   }
+}
+/* keep the side column in view, as long as it fits the screen */
+@media (min-width: 1240px) and (min-height: 860px) {
   .aside__inner {
     position: sticky;
-    top: 64px;
+    top: 32px;
   }
 }
 @media (max-width: 900px) {
@@ -165,15 +227,15 @@ button {
     padding: 0 var(--gutter);
   }
   .main {
-    padding-top: 36px;
+    padding-top: 28px;
   }
 }
 
 /* ── shared bits ────────────────────────────────────── */
 .eyebrow {
   font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.16em;
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--muted);
   margin: 0;

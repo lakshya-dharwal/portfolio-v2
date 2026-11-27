@@ -5,10 +5,10 @@ import { getPosts, fmtShort } from '../../lib/posts';
 const posts = await getPosts();
 ---
 
-<Base title="Blog · Lakshya Dharwal" description="Notes on papers I read closely and ideas I'm testing." active="blog">
+<Base title="Writing · Lakshya Dharwal" description="Notes on papers I read closely and ideas I'm testing." active="writing">
   <header class="head">
     <p class="eyebrow rv">Lab notebook</p>
-    <h1 class="title rv">Blog</h1>
+    <h1 class="title rv">Writing</h1>
     <p class="sub rv">
       Papers I read closely, ideas I'm testing, and what held up when I checked. Written slower than a
       LinkedIn post.
@@ -21,7 +21,7 @@ const posts = await getPosts();
     <ol class="posts">
       {posts.map((p, i) => (
         <li class="rv">
-          <a class="post" href={`/blog/${p.id}`}>
+          <a class="post" href={`/writing/${p.id}`}>
             <span class="post__n">{String(posts.length - i).padStart(3, '0')}</span>
             <span class="post__body">
               <span class="post__row">
@@ -43,7 +43,7 @@ const posts = await getPosts();
 
 <style>
   .head {
-    margin-top: 72px;
+    margin-top: 8px;
   }
   .title {
     font-family: var(--serif);

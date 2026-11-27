@@ -21,7 +21,7 @@ const span = `${fmt(days[0].date)} – ${fmt(days[days.length - 1].date)}`;
     <div class="plate__side">
       <p class="eyebrow">Plate 01 · 96 wells</p>
       <p class="plate__title serif">The last 96 days, one well each.</p>
-      <p class="plate__hint">Every well is a day on GitHub. The greener the well, the more I shipped that day.</p>
+      <p class="plate__hint">One well per day on GitHub. Greener means more shipped.</p>
       {ok && (
         <p class="plate__stats">
           <span><b>{total}</b> contributions</span>
@@ -59,11 +59,11 @@ const span = `${fmt(days[0].date)} – ${fmt(days[days.length - 1].date)}`;
   }
   .plate {
     display: grid;
-    gap: 18px;
+    gap: 14px;
     border: 1px solid var(--line);
-    border-radius: 12px;
+    border-radius: 14px;
     background: var(--card);
-    padding: 20px;
+    padding: 18px;
   }
   /* wide (below the main column): text left, plate right */
   @container (min-width: 560px) {
@@ -80,7 +80,7 @@ const span = `${fmt(days[0].date)} – ${fmt(days[days.length - 1].date)}`;
   }
   .plate__title {
     margin: 0;
-    font-size: 21px;
+    font-size: 20px;
     line-height: 1.2;
   }
   .plate__hint {

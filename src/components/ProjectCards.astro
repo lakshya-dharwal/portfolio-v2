@@ -1,0 +1,198 @@
+---
+import { projects } from '../data/site';
+---
+
+    <div class="cards">
+      {projects.map((p) => (
+        <details class="card glass rv" name="proj">
+          <summary class="card__sum">
+            <span class="tile tile--p" aria-hidden="true">{p.mark}</span>
+            <span class="card__text">
+              <span class="card__name serif">
+                {p.name}
+                {p.url && <span class="live">live</span>}
+              </span>
+              <span class="card__line">{p.line}</span>
+            </span>
+            <span class="chev" aria-hidden="true"></span>
+          </summary>
+          <div class="card__more">
+            <p>{p.body}</p>
+            <p class="tags">{p.tags.map((t) => <span>{t}</span>)}</p>
+            {(p.url || p.repo) && (
+              <p class="go">
+                {p.url && <a class="u" href={p.url} target="_blank" rel="noopener">Open it ↗</a>}
+                {p.repo && <a class="u" href={p.repo} target="_blank" rel="noopener">Source ↗</a>}
+              </p>
+            )}
+          </div>
+        </details>
+      ))}
+    </div>
+
+<style>
+  /* cards (work + projects) */
+  .cards {
+    display: grid;
+    gap: 12px;
+  }
+  .card {
+    interpolate-size: allow-keywords;
+  }
+  .card::details-content {
+    height: 0;
+    overflow: clip;
+    transition: height 0.4s var(--ease), content-visibility 0.4s allow-discrete;
+  }
+  .card[open]::details-content {
+    height: auto;
+  }
+  .card__sum {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 18px 20px;
+    list-style: none;
+  }
+  summary.card__sum {
+    cursor: pointer;
+  }
+  .card__sum::-webkit-details-marker {
+    display: none;
+  }
+  .tile {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+    border: 1px solid var(--line-strong);
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: 0.02em;
+    color: var(--text);
+    background:
+      radial-gradient(circle at 30% 25%, var(--accent-soft), transparent 70%),
+      var(--bg);
+    transition: border-color 0.25s, color 0.25s;
+  }
+  .card:hover .tile,
+  .card[open] .tile {
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+  .card__text {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    gap: 2px;
+  }
+  .card__name {
+    font-size: 21px;
+    line-height: 1.25;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .card__line {
+    font-size: 14.5px;
+    color: var(--muted);
+  }
+  .card__date {
+    flex: none;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .chip,
+  .live {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent-ink);
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    border-radius: 99px;
+    padding: 1px 7px;
+  }
+  .chip::before,
+  .live::before {
+    content: '';
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+    margin-right: 5px;
+    vertical-align: 1px;
+  }
+  .chev {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-right: 1.5px solid var(--muted);
+    border-bottom: 1.5px solid var(--muted);
+    transform: rotate(45deg) translate(-2px, -2px);
+    transition: transform 0.3s var(--ease);
+    margin-right: 4px;
+  }
+  .card[open] .chev {
+    transform: rotate(-135deg);
+  }
+  .card__more {
+    margin: 0;
+    padding: 0 20px 20px 90px;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  ul.card__more {
+    padding-left: 106px;
+  }
+  ul.card__more li + li {
+    margin-top: 6px;
+  }
+  .card__more p {
+    margin: 0 0 12px;
+  }
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .tags span {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--accent-soft);
+    color: var(--text);
+  }
+  .go {
+    display: flex;
+    gap: 20px;
+    font-size: 14px;
+  }
+  .go a {
+    color: var(--text);
+  }
+
+  @media (max-width: 600px) {
+    .card__sum {
+      gap: 14px;
+      padding: 14px;
+    }
+    .tile {
+      width: 42px;
+      height: 42px;
+      font-size: 13px;
+    }
+    .card__name {
+      font-size: 18px;
+    }
+    .card__more {
+      padding: 0 16px 16px;
+    }
+  }
+</style>

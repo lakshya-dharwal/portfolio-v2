@@ -10,7 +10,8 @@ const LIVE_MS = 60_000;
 export const POST: APIRoute = async ({ request }) => {
   const url = import.meta.env.UPSTASH_REDIS_REST_URL ?? import.meta.env.KV_REST_API_URL;
   const token = import.meta.env.UPSTASH_REDIS_REST_TOKEN ?? import.meta.env.KV_REST_API_TOKEN;
-  if (!url || !token) return json({ error: 'counter not configured' }, 503);
+  // not set up yet: answer quietly so the page just hides the pill
+  if (!url || !token) return new Response(null, { status: 204 });
 
   let id = '';
   try {

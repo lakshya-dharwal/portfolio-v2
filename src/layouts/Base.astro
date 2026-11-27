@@ -7,7 +7,7 @@ import Visitors from '../components/Visitors.astro';
 interface Props {
   title?: string;
   description?: string;
-  active?: 'home' | 'blog';
+  active?: 'home' | 'writing' | 'stuff';
 }
 const {
   title = 'Lakshya Dharwal',
@@ -29,18 +29,22 @@ const hasAside = Astro.slots.has('aside');
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet" />
-    <link rel="preload" href="/fonts/PPEditorialNew-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap"
+      rel="stylesheet"
+    />
     <script is:inline>
       (function () {
         var t = null;
         try { t = localStorage.getItem('theme'); } catch (e) {}
         if (!t) t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
         document.documentElement.dataset.theme = t;
+        try { if (localStorage.getItem('side') === 'closed') document.documentElement.dataset.side = 'closed'; } catch (e) {}
       })();
     </script>
   </head>
   <body>
+    <div class="blobs" aria-hidden="true"><i></i><i></i><i></i></div>
     <Nav active={active} />
     <div class:list={['page', { 'page--aside': hasAside }]}>
       <main class="main">
@@ -67,6 +71,15 @@ const hasAside = Astro.slots.has('aside');
         { rootMargin: '0px 0px -8% 0px' },
       );
       document.querySelectorAll('.rv').forEach((el) => io.observe(el));
+
+      // light sheen on glass cards follows the cursor
+      document.addEventListener('pointermove', (e) => {
+        const card = (e.target as Element | null)?.closest?.('.glass') as HTMLElement | null;
+        if (!card) return;
+        const r = card.getBoundingClientRect();
+        card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+        card.style.setProperty('--my', `${e.clientY - r.top}px`);
+      });
     </script>
   </body>
 </html>

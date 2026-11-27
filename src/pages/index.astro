@@ -1,9 +1,11 @@
 ---
 import Base from '../layouts/Base.astro';
-import Vitals from '../components/Vitals.astro';
 import WellPlate from '../components/WellPlate.astro';
+import Globe from '../components/Globe.astro';
 import WorkFolder from '../components/WorkFolder.astro';
-import { profile, projects, openSource } from '../data/site';
+import ProjectCards from '../components/ProjectCards.astro';
+import OpenSource from '../components/OpenSource.astro';
+import { profile } from '../data/site';
 import { getPosts, fmtShort } from '../lib/posts';
 
 const posts = (await getPosts()).slice(0, 4);
@@ -11,12 +13,8 @@ const { links } = profile;
 ---
 
 <Base active="home">
-  <div class="top">
-    <Vitals />
-  </div>
-
   <section class="intro">
-    <p class="eyebrow rv">Hi, I'm</p>
+    <p class="hi rv">Hi, I'm</p>
     <h1 class="name rv">{profile.name}<span class="beat" aria-hidden="true"></span></h1>
     <p class="now rv">
       {profile.role}. Building AI at {profile.now.map((n, i) => (<><span class="hl">{n}</span>{i < profile.now.length - 2 ? ', ' : i === profile.now.length - 2 ? ' and ' : '.'}</>))}
@@ -32,14 +30,14 @@ const { links } = profile;
 
   <section class="sec">
     <div class="sec__head rv">
-      <h2 class="sec__title">Blog</h2>
-      <a class="sec__aside" href="/blog">All posts <span aria-hidden="true">→</span></a>
+      <h2 class="sec__title">Writing</h2>
+      <a class="sec__aside" href="/writing">All writing <span aria-hidden="true">→</span></a>
     </div>
     {posts.length ? (
       <ul class="list rv">
         {posts.map((p) => (
           <li>
-            <a class="leader" href={`/blog/${p.id}`}>
+            <a class="leader" href={`/writing/${p.id}`}>
               <span class="leader__main post-title">{p.data.title}{p.data.draft && <em class="draft">draft</em>}</span>
               <span class="leader__fill"></span>
               <span class="leader__meta">{fmtShort(p.data.date)}</span>
@@ -55,43 +53,9 @@ const { links } = profile;
   <section class="sec">
     <div class="sec__head rv">
       <h2 class="sec__title">Work</h2>
-      <span class="sec__aside">Pick one, pull the file</span>
+      <span class="sec__aside">People I've built with</span>
     </div>
     <WorkFolder />
-  </section>
-
-  <section class="sec">
-    <div class="sec__head rv">
-      <h2 class="sec__title">Projects</h2>
-      <span class="sec__aside">Mostly medicine, some genomics</span>
-    </div>
-    <div class="cards">
-      {projects.map((p) => (
-        <details class="card rv" name="proj">
-          <summary class="card__sum">
-            <span class="tile tile--p" aria-hidden="true">{p.mark}</span>
-            <span class="card__text">
-              <span class="card__name serif">
-                {p.name}
-                {p.url && <span class="live">live</span>}
-              </span>
-              <span class="card__line">{p.line}</span>
-            </span>
-            <span class="chev" aria-hidden="true"></span>
-          </summary>
-          <div class="card__more">
-            <p>{p.body}</p>
-            <p class="tags">{p.tags.map((t) => <span>{t}</span>)}</p>
-            {(p.url || p.repo) && (
-              <p class="go">
-                {p.url && <a class="u" href={p.url} target="_blank" rel="noopener">Open it ↗</a>}
-                {p.repo && <a class="u" href={p.repo} target="_blank" rel="noopener">Source ↗</a>}
-              </p>
-            )}
-          </div>
-        </details>
-      ))}
-    </div>
   </section>
 
   <section class="sec">
@@ -99,33 +63,48 @@ const { links } = profile;
       <h2 class="sec__title">Open source</h2>
       <a class="sec__aside" href={links.github} target="_blank" rel="noopener">Take a look inside ↗</a>
     </div>
-    <ul class="list rv">
-      {openSource.map((r) => (
-        <li>
-          <a class="leader" href={`https://github.com/${r.repo}`} target="_blank" rel="noopener">
-            <span class="leader__main repo">{r.repo}</span>
-            <span class="leader__fill"></span>
-            <span class="leader__meta">{r.lang}</span>
-          </a>
-        </li>
-      ))}
-    </ul>
+    <OpenSource />
   </section>
-  <WellPlate slot="aside" />
+
+  <section class="sec">
+    <div class="sec__head rv">
+      <h2 class="sec__title">Stuff</h2>
+      <a class="sec__aside" href="/stuff">Things I wanted to exist <span aria-hidden="true">→</span></a>
+    </div>
+    <ProjectCards />
+  </section>
+  <div slot="aside" class="side-stack">
+    <Globe />
+    <WellPlate />
+  </div>
 </Base>
 
 <style>
+  .side-stack {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+    align-items: start;
+  }
 
   .intro {
-    margin-top: 56px;
+    margin-top: 40px;
+  }
+  .hi {
+    margin: 0;
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 24px;
+    line-height: 1;
+    color: var(--muted);
   }
   .name {
     font-family: var(--serif);
     font-weight: 400;
-    font-size: clamp(44px, 8vw, 64px);
+    font-size: clamp(48px, 8vw, 76px);
     line-height: 1;
-    letter-spacing: -0.03em;
-    margin: 14px 0 0;
+    letter-spacing: -0.035em;
+    margin: 8px 0 0;
   }
   .beat {
     display: inline-block;
@@ -208,197 +187,14 @@ const { links } = profile;
     margin-left: 8px;
     vertical-align: 2px;
   }
-  .repo {
-    font-family: var(--mono);
-    font-size: 14px;
-    color: var(--accent-ink);
-  }
-  .empty {
+    .empty {
     color: var(--muted);
     margin: 0;
-  }
-
-  /* cards (work + projects) */
-  .cards {
-    display: grid;
-    gap: 12px;
-  }
-  .card {
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: var(--card);
-    transition: border-color 0.25s, background 0.25s;
-    interpolate-size: allow-keywords;
-  }
-  .card:hover,
-  .card[open] {
-    border-color: var(--line-strong);
-    background: var(--card-hover);
-  }
-  .card::details-content {
-    height: 0;
-    overflow: clip;
-    transition: height 0.4s var(--ease), content-visibility 0.4s allow-discrete;
-  }
-  .card[open]::details-content {
-    height: auto;
-  }
-  .card__sum {
-    display: flex;
-    align-items: center;
-    gap: 18px;
-    padding: 18px 20px;
-    list-style: none;
-  }
-  summary.card__sum {
-    cursor: pointer;
-  }
-  .card__sum::-webkit-details-marker {
-    display: none;
-  }
-  .tile {
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: 52px;
-    height: 52px;
-    border-radius: 12px;
-    border: 1px solid var(--line-strong);
-    font-family: var(--mono);
-    font-weight: 700;
-    font-size: 15px;
-    letter-spacing: 0.02em;
-    color: var(--text);
-    background:
-      radial-gradient(circle at 30% 25%, var(--accent-soft), transparent 70%),
-      var(--bg);
-    transition: border-color 0.25s, color 0.25s;
-  }
-  .card:hover .tile,
-  .card[open] .tile {
-    border-color: var(--accent);
-    color: var(--accent-ink);
-  }
-  .card__text {
-    flex: 1;
-    min-width: 0;
-    display: grid;
-    gap: 2px;
-  }
-  .card__name {
-    font-size: 21px;
-    line-height: 1.25;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .card__line {
-    font-size: 14.5px;
-    color: var(--muted);
-  }
-  .card__date {
-    flex: none;
-    font-family: var(--mono);
-    font-size: 11.5px;
-    color: var(--muted);
-  }
-  .chip,
-  .live {
-    font-family: var(--mono);
-    font-size: 10px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--accent-ink);
-    border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
-    border-radius: 99px;
-    padding: 1px 7px;
-  }
-  .chip::before,
-  .live::before {
-    content: '';
-    display: inline-block;
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: var(--accent);
-    margin-right: 5px;
-    vertical-align: 1px;
-  }
-  .chev {
-    flex: none;
-    width: 8px;
-    height: 8px;
-    border-right: 1.5px solid var(--muted);
-    border-bottom: 1.5px solid var(--muted);
-    transform: rotate(45deg) translate(-2px, -2px);
-    transition: transform 0.3s var(--ease);
-    margin-right: 4px;
-  }
-  .card[open] .chev {
-    transform: rotate(-135deg);
-  }
-  .card__more {
-    margin: 0;
-    padding: 0 20px 20px 90px;
-    color: var(--muted);
-    font-size: 15px;
-  }
-  ul.card__more {
-    padding-left: 106px;
-  }
-  ul.card__more li + li {
-    margin-top: 6px;
-  }
-  .card__more p {
-    margin: 0 0 12px;
-  }
-  .tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .tags span {
-    font-family: var(--mono);
-    font-size: 11px;
-    padding: 2px 8px;
-    border-radius: 6px;
-    background: var(--accent-soft);
-    color: var(--text);
-  }
-  .go {
-    display: flex;
-    gap: 20px;
-    font-size: 14px;
-  }
-  .go a {
-    color: var(--text);
   }
 
   @media (max-width: 600px) {
     .about {
       font-size: 17px;
-    }
-    .card__sum {
-      gap: 14px;
-      padding: 14px;
-    }
-    .tile {
-      width: 42px;
-      height: 42px;
-      font-size: 13px;
-    }
-    .card__name {
-      font-size: 18px;
-    }
-    .card__date {
-      display: none;
-    }
-    .card__more,
-    ul.card__more {
-      padding: 0 16px 16px 16px;
-    }
-    ul.card__more {
-      padding-left: 32px;
     }
   }
 </style>
