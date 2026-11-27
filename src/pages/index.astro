@@ -5,6 +5,7 @@ import Globe from '../components/Globe.astro';
 import WorkFolder from '../components/WorkFolder.astro';
 import ProjectCards from '../components/ProjectCards.astro';
 import OpenSource from '../components/OpenSource.astro';
+import Resume from '../components/Resume.astro';
 import { profile } from '../data/site';
 import { getPosts, fmtShort } from '../lib/posts';
 
@@ -56,6 +57,14 @@ const { links } = profile;
       <span class="sec__aside">People I've built with</span>
     </div>
     <WorkFolder />
+  </section>
+
+  <section class="sec" id="resume">
+    <div class="sec__head rv">
+      <h2 class="sec__title">Resume</h2>
+      <span class="sec__aside">The one-page version</span>
+    </div>
+    <Resume />
   </section>
 
   <section class="sec">
