@@ -17,17 +17,17 @@ export const profile = {
     email: 'ldharwal2003@gmail.com',
     github: 'https://github.com/lakshya-dharwal',
     linkedin: 'https://www.linkedin.com/in/lakshyadharwal',
-    resume: '/resume.pdf',
   },
 };
 
-// The map on the home page walks through these in order.
-// lat/lon are decimal degrees. Captions are one short line each.
+// The heartbeat monitor on the home page: one beat per place, in this order.
+// lat/lon show in the monitor's corner readout. Keep each note to one short line.
 export const places = [
-  { city: 'Jaipur', lat: 26.91, lon: 75.79, note: 'Prosthetic sockets at Jaipur Foot, fitted in the field.' },
-  { city: 'Tempe', lat: 33.43, lon: -111.94, note: 'Biomedical engineering at ASU. NASA ultrasound capstone.' },
-  { city: 'San Francisco', lat: 37.77, lon: -122.42, note: 'Building AI at PSView.' },
-  { city: 'New York', lat: 40.71, lon: -74.01, note: 'Where I am now.' },
+  { city: 'Jaipur', code: 'JAI', lat: 26.91, lon: 75.79, what: 'Jaipur Foot', note: 'Prosthetic sockets, refined with patients in the field.' },
+  { city: 'Tempe', code: 'PHX', lat: 33.43, lon: -111.94, what: 'Arizona State University', note: 'Biomedical engineering degree, and the NASA ultrasound capstone.' },
+  { city: 'San Francisco', code: 'SFO', lat: 37.77, lon: -122.42, what: 'PSView', note: 'AI engineering at PSView.' },
+  { city: 'Bangalore', code: 'BLR', lat: 12.97, lon: 77.59, what: 'Medtronic LABS', note: 'Building AI for community health at Medtronic LABS.' },
+  { city: 'New York', code: 'NYC', lat: 40.71, lon: -74.01, what: 'Now', note: 'Where I am now.' },
 ];
 
 export type Job = {

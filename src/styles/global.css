@@ -29,7 +29,9 @@
   --mono: 'Fraktion', ui-monospace, 'SF Mono', Menlo, monospace;
   --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
-  --col: 720px;
+  --side: 248px;
+  --main: 760px;
+  --aside-w: 290px;
   --gutter: 20px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -42,12 +44,12 @@
   --faint: #9aa19a;
   --line: rgba(18, 20, 18, 0.1);
   --line-strong: rgba(18, 20, 18, 0.18);
-  --accent: #10b45e;
-  --accent-ink: #067a3f;
-  --accent-soft: rgba(16, 180, 94, 0.12);
+  --accent: #2bd40a;
+  --accent-ink: #1a7d00;
+  --accent-soft: rgba(43, 212, 10, 0.13);
   --land: rgba(18, 20, 18, 0.22);
-  --glow-a: rgba(16, 180, 94, 0.1);
-  --glow-b: rgba(16, 180, 94, 0.04);
+  --glow-a: rgba(57, 255, 20, 0.12);
+  --glow-b: rgba(57, 255, 20, 0.05);
   color-scheme: light;
 }
 
@@ -60,12 +62,13 @@
   --faint: #545a54;
   --line: rgba(236, 238, 234, 0.08);
   --line-strong: rgba(236, 238, 234, 0.16);
-  --accent: #3dff9a;
-  --accent-ink: #5cffab;
-  --accent-soft: rgba(61, 255, 154, 0.1);
+  /* Omnitrix green */
+  --accent: #39ff14;
+  --accent-ink: #6dff4d;
+  --accent-soft: rgba(57, 255, 20, 0.1);
   --land: rgba(236, 238, 234, 0.2);
-  --glow-a: rgba(61, 255, 154, 0.075);
-  --glow-b: rgba(61, 255, 154, 0.03);
+  --glow-a: rgba(57, 255, 20, 0.07);
+  --glow-b: rgba(57, 255, 20, 0.035);
   color-scheme: dark;
 }
 
@@ -119,11 +122,51 @@ button {
   border-radius: 3px;
 }
 
-.wrap {
-  width: 100%;
-  max-width: calc(var(--col) + var(--gutter) * 2);
-  margin-inline: auto;
-  padding-inline: var(--gutter);
+/* ── page layout: sidebar | main | aside ─────────── */
+.page {
+  margin-left: var(--side);
+  padding: 0 clamp(32px, 5vw, 88px);
+  display: grid;
+  grid-template-columns: minmax(0, var(--main));
+  grid-template-areas: 'main' 'aside' 'foot';
+  column-gap: clamp(48px, 5vw, 88px);
+}
+.main {
+  grid-area: main;
+  min-width: 0;
+  padding-top: 64px;
+}
+.aside {
+  grid-area: aside;
+  min-width: 0;
+  margin-top: 96px;
+}
+.page__foot {
+  grid-area: foot;
+  min-width: 0;
+}
+@media (min-width: 1360px) {
+  .page--aside {
+    grid-template-columns: minmax(0, var(--main)) var(--aside-w);
+    grid-template-areas: 'main aside' 'foot aside';
+  }
+  .aside {
+    margin-top: 0;
+    padding-top: 64px;
+  }
+  .aside__inner {
+    position: sticky;
+    top: 64px;
+  }
+}
+@media (max-width: 900px) {
+  .page {
+    margin-left: 0;
+    padding: 0 var(--gutter);
+  }
+  .main {
+    padding-top: 36px;
+  }
 }
 
 /* ── shared bits ────────────────────────────────────── */

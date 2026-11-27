@@ -14,6 +14,7 @@ const {
   description = 'Biomedical engineer building AI systems that read the human body.',
   active = 'home',
 } = Astro.props;
+const hasAside = Astro.slots.has('aside');
 ---
 
 <!doctype html>
@@ -28,13 +29,9 @@ const {
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap"
-      rel="stylesheet"
-    />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet" />
     <link rel="preload" href="/fonts/PPEditorialNew-Regular.woff2" as="font" type="font/woff2" crossorigin />
     <script is:inline>
-      // Set the theme before paint so there is no flash.
       (function () {
         var t = null;
         try { t = localStorage.getItem('theme'); } catch (e) {}
@@ -45,10 +42,17 @@ const {
   </head>
   <body>
     <Nav active={active} />
-    <main class="wrap">
-      <slot />
-    </main>
-    <Footer />
+    <div class:list={['page', { 'page--aside': hasAside }]}>
+      <main class="main">
+        <slot />
+      </main>
+      {hasAside && (
+        <aside class="aside">
+          <div class="aside__inner"><slot name="aside" /></div>
+        </aside>
+      )}
+      <div class="page__foot"><Footer /></div>
+    </div>
     <Visitors />
     <script>
       const io = new IntersectionObserver(

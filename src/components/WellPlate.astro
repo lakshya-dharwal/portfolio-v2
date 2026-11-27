@@ -1,130 +1,170 @@
 ---
-// A 96-well plate. Hover (or drag a finger) to pipette; wells fade back out.
+// A 96-well plate where each well is one day of GitHub activity (last 96 days).
+// Filled at build time from the public contribution calendar, so it refreshes on every deploy.
+import { profile } from '../data/site';
+import { getContributions } from '../lib/github';
+
+const user = profile.links.github.split('/').pop()!;
+const { days, ok } = await getContributions(user, 96);
+const count = (l: string) => Number(l.match(/^(\d+)/)?.[1] ?? 0);
+const total = days.reduce((n, d) => n + count(d.label), 0);
+const active = days.filter((d) => d.level > 0).length;
 const rows = 'ABCDEFGH'.split('');
-const cols = Array.from({ length: 12 }, (_, i) => i + 1);
+const cols = Array.from({ length: 12 }, (_, i) => i);
+const fmt = (iso: string) =>
+  new Date(iso + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const span = `${fmt(days[0].date)} – ${fmt(days[days.length - 1].date)}`;
 ---
 
-<div class="plate rv">
-  <div class="plate__side">
-    <p class="eyebrow">Plate 01 · 96 wells</p>
-    <p class="plate__title serif">Run an assay.</p>
-    <p class="plate__hint">Drag across the plate to pipette. Each well fades as it dries; the count remembers.</p>
-    <p class="plate__count"><span class="plate__n">0</span> / 96 pipetted</p>
-  </div>
-  <div class="plate__body">
-    <div class="plate__cols" aria-hidden="true">
-      <span></span>{cols.map((c) => <span>{c}</span>)}
+<div class="plate-c rv">
+  <div class="plate">
+    <div class="plate__side">
+      <p class="eyebrow">Plate 01 · 96 wells</p>
+      <p class="plate__title serif">The last 96 days, one well each.</p>
+      <p class="plate__hint">Every well is a day on GitHub. The greener the well, the more I shipped that day.</p>
+      {ok && (
+        <p class="plate__stats">
+          <span><b>{total}</b> contributions</span>
+          <span><b>{active}</b>/96 days active</span>
+        </p>
+      )}
     </div>
-    {rows.map((r) => (
-      <div class="plate__row">
-        <span class="plate__rl" aria-hidden="true">{r}</span>
-        {cols.map((c) => <span class="well" data-id={`${r}${c}`}></span>)}
+
+    <div class="plate__wrap">
+      <div class="plate__body" role="img" aria-label={`GitHub activity, ${span}: ${total} contributions over ${active} days`}>
+        <div class="plate__cols" aria-hidden="true">
+          <span></span>{cols.map((c) => <span>{c + 1}</span>)}
+        </div>
+        {rows.map((r, ri) => (
+          <div class="plate__row" aria-hidden="true">
+            <span class="plate__rl">{r}</span>
+            {cols.map((c) => {
+              const d = days[c * 8 + ri];
+              return <span class="well" data-l={d?.level ?? 0} title={d ? d.label || fmt(d.date) : ''}></span>;
+            })}
+          </div>
+        ))}
       </div>
-    ))}
+      <p class="plate__legend" aria-hidden="true">
+        <span>{span}</span>
+        <span class="plate__scale">less <i data-l="0"></i><i data-l="1"></i><i data-l="2"></i><i data-l="3"></i><i data-l="4"></i> more</span>
+      </p>
+    </div>
   </div>
 </div>
 
 <style>
+  .plate-c {
+    container-type: inline-size;
+  }
   .plate {
     display: grid;
-    grid-template-columns: 1fr minmax(0, 340px);
-    gap: 28px;
-    align-items: center;
+    gap: 18px;
     border: 1px solid var(--line);
     border-radius: 12px;
     background: var(--card);
-    padding: 22px 24px;
+    padding: 20px;
+  }
+  /* wide (below the main column): text left, plate right */
+  @container (min-width: 560px) {
+    .plate {
+      grid-template-columns: 1fr minmax(0, 330px);
+      gap: 32px;
+      align-items: center;
+      padding: 24px;
+    }
   }
   .plate__side {
     display: grid;
     gap: 8px;
-    align-content: start;
   }
   .plate__title {
     margin: 0;
-    font-size: 24px;
+    font-size: 21px;
     line-height: 1.2;
   }
-  .plate__count {
-    margin: 8px 0 0;
+  .plate__hint {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--muted);
+  }
+  .plate__stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    margin: 4px 0 0;
     font-family: var(--mono);
     font-size: 11px;
     color: var(--muted);
-    font-variant-numeric: tabular-nums;
   }
-  .plate__n {
+  .plate__stats b {
+    font-weight: 400;
     color: var(--accent-ink);
   }
   .plate__body {
     display: grid;
-    gap: 4px;
-    touch-action: none;
+    gap: 3px;
   }
   .plate__cols,
   .plate__row {
     display: grid;
-    grid-template-columns: 12px repeat(12, 1fr);
-    gap: 4px;
+    grid-template-columns: 11px repeat(12, 1fr);
+    gap: 3px;
     align-items: center;
   }
   .plate__cols span,
   .plate__rl {
     font-family: var(--mono);
-    font-size: 9.5px;
+    font-size: 8.5px;
     color: var(--faint);
     text-align: center;
   }
-  .well {
+  .well,
+  .plate__scale i {
     aspect-ratio: 1;
     border-radius: 50%;
     border: 1px solid var(--line-strong);
-    background: transparent;
-    transition: background-color 1.6s ease-out, box-shadow 1.6s ease-out, border-color 1.6s ease-out;
+    transition: transform 0.25s var(--ease), box-shadow 0.25s;
   }
-  .well.hit {
+  [data-l='1'] {
+    background: color-mix(in srgb, var(--accent) 25%, transparent);
+    border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+  [data-l='2'] {
+    background: color-mix(in srgb, var(--accent) 50%, transparent);
+    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+  [data-l='3'] {
+    background: color-mix(in srgb, var(--accent) 78%, transparent);
+    border-color: var(--accent);
+  }
+  [data-l='4'] {
     background: var(--accent);
     border-color: var(--accent);
-    box-shadow: 0 0 12px var(--accent-soft), inset 0 0 0 2px color-mix(in srgb, var(--accent) 70%, #fff);
-    transition: none;
+    box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 50%, transparent);
   }
-  .well.kept {
-    border-color: var(--accent);
-    background: var(--accent-soft);
+  .well:hover {
+    transform: scale(1.35);
+    box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--accent);
   }
-  .plate__hint {
-    margin: 0;
-    font-size: 14px;
-    line-height: 1.55;
-    color: var(--muted);
+  .plate__legend {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin: 12px 0 0;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--faint);
   }
-  @media (max-width: 600px) {
-    .plate {
-      grid-template-columns: 1fr;
-      gap: 20px;
-      padding: 18px 16px;
-    }
+  .plate__scale {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .plate__scale i {
+    display: inline-block;
+    width: 9px;
   }
 </style>
-
-<script>
-  const plate = document.querySelector<HTMLElement>('.plate')!;
-  const body = plate.querySelector<HTMLElement>('.plate__body')!;
-  const out = plate.querySelector('.plate__n')!;
-  const filled = new Set<string>();
-
-  const hit = (el: Element | null) => {
-    if (!el || !el.classList.contains('well')) return;
-    const w = el as HTMLElement;
-    w.classList.add('hit', 'kept');
-    filled.add(w.dataset.id!);
-    out.textContent = String(filled.size);
-    // remove next frame so the CSS transition fades it out
-    requestAnimationFrame(() => requestAnimationFrame(() => w.classList.remove('hit')));
-  };
-
-  body.addEventListener('pointerover', (e) => hit(e.target as Element));
-  body.addEventListener('pointermove', (e) => {
-    if (e.pointerType !== 'mouse') hit(document.elementFromPoint(e.clientX, e.clientY));
-  });
-  body.addEventListener('pointerdown', (e) => hit(document.elementFromPoint(e.clientX, e.clientY)));
-</script>
