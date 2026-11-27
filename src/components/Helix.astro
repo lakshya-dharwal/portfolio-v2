@@ -1,0 +1,61 @@
+---
+// A thin double-helix rule. Drawn at build time; CSS slides it sideways.
+const P = 60; // one full turn, px
+const H = 22;
+const A = 7;
+const W = 900 + P; // a bit wider than the column, plus one turn to loop
+const mid = H / 2;
+
+let s1 = '';
+let s2 = '';
+for (let x = 0; x <= W; x += 2) {
+  const y = A * Math.sin((2 * Math.PI * x) / P);
+  s1 += `${x === 0 ? 'M' : 'L'}${x} ${(mid + y).toFixed(2)}`;
+  s2 += `${x === 0 ? 'M' : 'L'}${x} ${(mid - y).toFixed(2)}`;
+}
+const rungs: { x: number; y1: number; y2: number; o: number }[] = [];
+for (let x = P / 12; x <= W; x += P / 6) {
+  const y = A * Math.sin((2 * Math.PI * x) / P);
+  rungs.push({ x, y1: mid + y, y2: mid - y, o: 0.25 + 0.75 * Math.abs(Math.sin((2 * Math.PI * x) / P)) });
+}
+---
+
+<div class="helix" aria-hidden="true" style={`--turn:${P}px`}>
+  <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
+    {rungs.map((r) => (
+      <line x1={r.x} x2={r.x} y1={r.y1} y2={r.y2} style={`opacity:${r.o.toFixed(2)}`} class="rung" />
+    ))}
+    <path d={s1} class="strand" />
+    <path d={s2} class="strand strand--b" />
+  </svg>
+</div>
+
+<style>
+  .helix {
+    overflow: hidden;
+    height: 22px;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+  }
+  svg {
+    animation: slide 9s linear infinite;
+  }
+  @keyframes slide {
+    to {
+      transform: translateX(calc(var(--turn) * -1));
+    }
+  }
+  .strand {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.2;
+    opacity: 0.7;
+  }
+  .strand--b {
+    opacity: 0.3;
+  }
+  .rung {
+    stroke: var(--accent);
+    stroke-width: 1;
+  }
+</style>

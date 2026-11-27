@@ -1,0 +1,107 @@
+---
+// "1 here now | 469 visitors". Stays hidden until /api/visit answers,
+// so it never shows a made-up number (e.g. locally, before Upstash is set up).
+---
+
+<div class="vis" hidden aria-live="off">
+  <span class="vis__live"><span class="vis__dot" aria-hidden="true"></span><b class="vis__n">1</b> here now</span>
+  <span class="vis__sep" aria-hidden="true"></span>
+  <span><b class="vis__t">0</b> visitors</span>
+</div>
+
+<style>
+  .vis {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    font-size: 12px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    animation: rise 0.6s var(--ease) both;
+  }
+  .vis[hidden] {
+    display: none;
+  }
+  .vis b {
+    font-weight: 500;
+    color: var(--text);
+  }
+  .vis__live {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .vis__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    animation: breathe 2.4s ease-in-out infinite;
+  }
+  .vis__sep {
+    width: 1px;
+    height: 12px;
+    background: var(--line-strong);
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(8px); }
+  }
+  @keyframes breathe {
+    50% { opacity: 0.35; }
+  }
+  @media (max-width: 600px) {
+    .vis {
+      right: 12px;
+      bottom: 12px;
+      padding: 6px 11px;
+      font-size: 11px;
+    }
+  }
+</style>
+
+<script>
+  const box = document.querySelector<HTMLElement>('.vis')!;
+  const nEl = box.querySelector('.vis__n')!;
+  const tEl = box.querySelector('.vis__t')!;
+
+  let id = '';
+  try {
+    id = localStorage.getItem('vid') ?? '';
+    if (!id) {
+      id = crypto.randomUUID();
+      localStorage.setItem('vid', id);
+    }
+  } catch {
+    id = crypto.randomUUID();
+  }
+
+  const ping = async () => {
+    if (document.hidden) return;
+    try {
+      const r = await fetch('/api/visit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id }),
+      });
+      if (!r.ok) return;
+      const { live, total } = await r.json();
+      nEl.textContent = String(Math.max(1, live));
+      tEl.textContent = Number(total).toLocaleString('en-US');
+      box.hidden = false;
+    } catch {}
+  };
+  ping();
+  setInterval(ping, 30_000);
+  document.addEventListener('visibilitychange', ping);
+</script>

@@ -1,0 +1,130 @@
+---
+// A 96-well plate. Hover (or drag a finger) to pipette; wells fade back out.
+const rows = 'ABCDEFGH'.split('');
+const cols = Array.from({ length: 12 }, (_, i) => i + 1);
+---
+
+<div class="plate rv">
+  <div class="plate__side">
+    <p class="eyebrow">Plate 01 · 96 wells</p>
+    <p class="plate__title serif">Run an assay.</p>
+    <p class="plate__hint">Drag across the plate to pipette. Each well fades as it dries; the count remembers.</p>
+    <p class="plate__count"><span class="plate__n">0</span> / 96 pipetted</p>
+  </div>
+  <div class="plate__body">
+    <div class="plate__cols" aria-hidden="true">
+      <span></span>{cols.map((c) => <span>{c}</span>)}
+    </div>
+    {rows.map((r) => (
+      <div class="plate__row">
+        <span class="plate__rl" aria-hidden="true">{r}</span>
+        {cols.map((c) => <span class="well" data-id={`${r}${c}`}></span>)}
+      </div>
+    ))}
+  </div>
+</div>
+
+<style>
+  .plate {
+    display: grid;
+    grid-template-columns: 1fr minmax(0, 340px);
+    gap: 28px;
+    align-items: center;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--card);
+    padding: 22px 24px;
+  }
+  .plate__side {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+  }
+  .plate__title {
+    margin: 0;
+    font-size: 24px;
+    line-height: 1.2;
+  }
+  .plate__count {
+    margin: 8px 0 0;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .plate__n {
+    color: var(--accent-ink);
+  }
+  .plate__body {
+    display: grid;
+    gap: 4px;
+    touch-action: none;
+  }
+  .plate__cols,
+  .plate__row {
+    display: grid;
+    grid-template-columns: 12px repeat(12, 1fr);
+    gap: 4px;
+    align-items: center;
+  }
+  .plate__cols span,
+  .plate__rl {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    color: var(--faint);
+    text-align: center;
+  }
+  .well {
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 1px solid var(--line-strong);
+    background: transparent;
+    transition: background-color 1.6s ease-out, box-shadow 1.6s ease-out, border-color 1.6s ease-out;
+  }
+  .well.hit {
+    background: var(--accent);
+    border-color: var(--accent);
+    box-shadow: 0 0 12px var(--accent-soft), inset 0 0 0 2px color-mix(in srgb, var(--accent) 70%, #fff);
+    transition: none;
+  }
+  .well.kept {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .plate__hint {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--muted);
+  }
+  @media (max-width: 600px) {
+    .plate {
+      grid-template-columns: 1fr;
+      gap: 20px;
+      padding: 18px 16px;
+    }
+  }
+</style>
+
+<script>
+  const plate = document.querySelector<HTMLElement>('.plate')!;
+  const body = plate.querySelector<HTMLElement>('.plate__body')!;
+  const out = plate.querySelector('.plate__n')!;
+  const filled = new Set<string>();
+
+  const hit = (el: Element | null) => {
+    if (!el || !el.classList.contains('well')) return;
+    const w = el as HTMLElement;
+    w.classList.add('hit', 'kept');
+    filled.add(w.dataset.id!);
+    out.textContent = String(filled.size);
+    // remove next frame so the CSS transition fades it out
+    requestAnimationFrame(() => requestAnimationFrame(() => w.classList.remove('hit')));
+  };
+
+  body.addEventListener('pointerover', (e) => hit(e.target as Element));
+  body.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') hit(document.elementFromPoint(e.clientX, e.clientY));
+  });
+  body.addEventListener('pointerdown', (e) => hit(document.elementFromPoint(e.clientX, e.clientY)));
+</script>

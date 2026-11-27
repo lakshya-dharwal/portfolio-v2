@@ -1,0 +1,195 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { getPosts, fmtLong, readMins } from '../../lib/posts';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return posts.map((post, i) => ({
+    params: { slug: post.id },
+    props: { post, newer: posts[i - 1], older: posts[i + 1] },
+  }));
+}
+
+const { post, newer, older } = Astro.props;
+const { Content } = await render(post);
+const d = post.data;
+---
+
+<Base title={`${d.title} · Lakshya Dharwal`} description={d.summary} active="blog">
+  <article class="post">
+    <a class="back" href="/blog"><span aria-hidden="true">←</span> All posts</a>
+
+    <p class="eyebrow kind">{d.kind}{d.draft && ' · draft'}</p>
+    <h1 class="title">{d.title}</h1>
+    <p class="meta">
+      <time datetime={d.date.toISOString()}>{fmtLong(d.date)}</time>
+      <span>·</span>
+      <span>{readMins(post.body)} min read</span>
+    </p>
+    {d.source && (
+      <p class="source">
+        <span class="eyebrow">Reading</span>
+        <a class="u" href={d.source.url} target="_blank" rel="noopener">{d.source.label} ↗</a>
+      </p>
+    )}
+    <p class="lede">{d.summary}</p>
+
+    <div class="prose">
+      <Content />
+    </div>
+
+    <nav class="pager" aria-label="More posts">
+      {older ? <a href={`/blog/${older.id}`}><span class="eyebrow">Older</span>{older.data.title}</a> : <span></span>}
+      {newer && <a class="r" href={`/blog/${newer.id}`}><span class="eyebrow">Newer</span>{newer.data.title}</a>}
+    </nav>
+  </article>
+</Base>
+
+<style>
+  .post {
+    margin-top: 56px;
+  }
+  .back {
+    display: inline-block;
+    font-size: 13px;
+    color: var(--muted);
+    text-decoration: none;
+    margin-bottom: 40px;
+  }
+  .back:hover {
+    color: var(--accent-ink);
+  }
+  .kind {
+    color: var(--accent-ink);
+  }
+  .title {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(36px, 6vw, 52px);
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    margin: 14px 0 0;
+  }
+  .meta {
+    display: flex;
+    gap: 10px;
+    margin: 18px 0 0;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .source {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin: 22px 0 0;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-left: 2px solid var(--accent);
+    border-radius: 6px;
+    font-size: 14px;
+    background: var(--card);
+  }
+  .lede {
+    margin: 32px 0 0;
+    font-size: 20px;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+  .prose {
+    margin-top: 36px;
+    padding-top: 36px;
+    border-top: 1px dashed var(--line-strong);
+    font-size: 17.5px;
+    line-height: 1.8;
+  }
+  .prose :global(h2) {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 28px;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    margin: 2.2em 0 0.6em;
+  }
+  .prose :global(h3) {
+    font-size: 18px;
+    font-weight: 500;
+    margin: 1.8em 0 0.4em;
+  }
+  .prose :global(p),
+  .prose :global(ul),
+  .prose :global(ol) {
+    margin: 0 0 1.15em;
+  }
+  .prose :global(li + li) {
+    margin-top: 0.35em;
+  }
+  .prose :global(a) {
+    color: var(--accent-ink);
+    text-underline-offset: 3px;
+  }
+  .prose :global(blockquote) {
+    margin: 1.6em 0;
+    padding: 2px 0 2px 20px;
+    border-left: 2px solid var(--accent);
+    font-family: var(--serif);
+    font-size: 22px;
+    line-height: 1.5;
+    color: var(--text);
+  }
+  .prose :global(blockquote p) {
+    margin: 0;
+  }
+  .prose :global(code) {
+    font-family: var(--mono);
+    font-size: 0.86em;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--accent-soft);
+  }
+  .prose :global(pre) {
+    margin: 1.6em 0;
+    padding: 18px 20px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    overflow-x: auto;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .prose :global(pre code) {
+    padding: 0;
+    background: none;
+  }
+  .prose :global(img) {
+    max-width: 100%;
+    height: auto;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+  }
+  .prose :global(hr) {
+    border: 0;
+    border-top: 1px dashed var(--line-strong);
+    margin: 2.5em 0;
+  }
+  .pager {
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    margin-top: 72px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+  }
+  .pager a {
+    display: grid;
+    gap: 4px;
+    max-width: 48%;
+    text-decoration: none;
+    font-size: 15px;
+  }
+  .pager a:hover {
+    color: var(--accent-ink);
+  }
+  .pager .r {
+    text-align: right;
+  }
+</style>

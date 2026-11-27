@@ -1,0 +1,144 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getPosts, fmtShort } from '../../lib/posts';
+
+const posts = await getPosts();
+---
+
+<Base title="Blog · Lakshya Dharwal" description="Notes on papers I read closely and ideas I'm testing." active="blog">
+  <header class="head">
+    <p class="eyebrow rv">Lab notebook</p>
+    <h1 class="title rv">Blog</h1>
+    <p class="sub rv">
+      Papers I read closely, ideas I'm testing, and what held up when I checked. Written slower than a
+      LinkedIn post.
+    </p>
+  </header>
+
+  <hr class="rule" />
+
+  {posts.length ? (
+    <ol class="posts">
+      {posts.map((p, i) => (
+        <li class="rv">
+          <a class="post" href={`/blog/${p.id}`}>
+            <span class="post__n">{String(posts.length - i).padStart(3, '0')}</span>
+            <span class="post__body">
+              <span class="post__row">
+                <span class="post__title">{p.data.title}{p.data.draft && <em class="draft">draft</em>}</span>
+                <span class="leader__fill"></span>
+                <span class="leader__meta">{fmtShort(p.data.date)}</span>
+              </span>
+              <span class="post__sum">{p.data.summary}</span>
+              <span class="post__kind">{p.data.kind}</span>
+            </span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  ) : (
+    <p class="empty">Nothing here yet. First entry soon.</p>
+  )}
+</Base>
+
+<style>
+  .head {
+    margin-top: 72px;
+  }
+  .title {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(48px, 9vw, 72px);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    margin: 14px 0 0;
+  }
+  .sub {
+    margin: 20px 0 0;
+    font-size: 19px;
+    line-height: 1.6;
+    color: var(--muted);
+    max-width: 34em;
+  }
+  .rule {
+    border: 0;
+    border-top: 1px dashed var(--line-strong);
+    margin: 44px 0 20px;
+  }
+  .posts {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .post {
+    display: flex;
+    gap: 18px;
+    padding: 20px 0;
+    text-decoration: none;
+    border-bottom: 1px solid var(--line);
+  }
+  .post__n {
+    flex: none;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--faint);
+    padding-top: 5px;
+  }
+  .post__body {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    gap: 6px;
+  }
+  .post__row {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+  }
+  .post__title {
+    font-size: 18px;
+    transition: color 0.2s;
+  }
+  .post:hover .post__title {
+    color: var(--accent-ink);
+  }
+  .post:hover .leader__fill {
+    border-color: var(--accent);
+  }
+  .post__sum {
+    font-size: 15px;
+    color: var(--muted);
+    max-width: 36em;
+  }
+  .post__kind {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent-ink);
+  }
+  .draft {
+    font-style: normal;
+    font-family: var(--mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    padding: 1px 5px;
+    margin-left: 8px;
+    vertical-align: 2px;
+  }
+  .empty {
+    color: var(--muted);
+  }
+  @media (max-width: 600px) {
+    .head {
+      margin-top: 48px;
+    }
+    .post__n {
+      display: none;
+    }
+  }
+</style>

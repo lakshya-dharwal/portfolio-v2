@@ -1,0 +1,445 @@
+---
+import Base from '../layouts/Base.astro';
+import PlacesMap from '../components/PlacesMap.astro';
+import WellPlate from '../components/WellPlate.astro';
+import WorkFolder from '../components/WorkFolder.astro';
+import { profile, projects, openSource } from '../data/site';
+import { getPosts, fmtShort } from '../lib/posts';
+
+const posts = (await getPosts()).slice(0, 4);
+const { links } = profile;
+---
+
+<Base active="home">
+  <div class="top">
+    <PlacesMap />
+  </div>
+
+  <section class="intro">
+    <p class="eyebrow rv">Hi, I'm</p>
+    <h1 class="name rv">{profile.name}<span class="beat" aria-hidden="true"></span></h1>
+    <p class="now rv">
+      {profile.role}. Building AI at {profile.now.map((n, i) => (<><span class="hl">{n}</span>{i < profile.now.length - 2 ? ', ' : i === profile.now.length - 2 ? ' and ' : '.'}</>))}
+    </p>
+    <div class="social rv">
+      <a href={links.github} target="_blank" rel="noopener" aria-label="GitHub">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"></path></svg>
+      </a>
+      <a href={links.linkedin} target="_blank" rel="noopener" aria-label="LinkedIn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.34V9h3.42v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28ZM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13ZM7.12 20.45H3.56V9h3.56v11.45ZM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0Z"></path></svg>
+      </a>
+      <a href={`mailto:${links.email}`} aria-label="Email">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2.5" y="4.5" width="19" height="15" rx="2"></rect><path d="m3 6 9 7 9-7"></path></svg>
+      </a>
+      <a href={links.resume} target="_blank" aria-label="Resume" class="social__cv">Resume <span aria-hidden="true">↗</span></a>
+    </div>
+
+    <hr class="rule" />
+
+    <p class="about rv">{profile.about}</p>
+    <p class="edu rv">
+      <span>{profile.education.degree}</span><i>·</i><span class="dim">{profile.education.school}</span><i>·</i><span class="acc">{profile.education.honor}</span>
+    </p>
+  </section>
+
+  <section class="sec">
+    <WellPlate />
+  </section>
+
+  <section class="sec">
+    <div class="sec__head rv">
+      <h2 class="sec__title">Blog</h2>
+      <a class="sec__aside" href="/blog">All posts <span aria-hidden="true">→</span></a>
+    </div>
+    {posts.length ? (
+      <ul class="list rv">
+        {posts.map((p) => (
+          <li>
+            <a class="leader" href={`/blog/${p.id}`}>
+              <span class="leader__main post-title">{p.data.title}{p.data.draft && <em class="draft">draft</em>}</span>
+              <span class="leader__fill"></span>
+              <span class="leader__meta">{fmtShort(p.data.date)}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p class="empty rv">First entry soon: notes on papers I read closely and ideas I'm testing.</p>
+    )}
+  </section>
+
+  <section class="sec">
+    <div class="sec__head rv">
+      <h2 class="sec__title">Work</h2>
+      <span class="sec__aside">Pick one, pull the file</span>
+    </div>
+    <WorkFolder />
+  </section>
+
+  <section class="sec">
+    <div class="sec__head rv">
+      <h2 class="sec__title">Projects</h2>
+      <span class="sec__aside">Mostly medicine, some genomics</span>
+    </div>
+    <div class="cards">
+      {projects.map((p) => (
+        <details class="card rv" name="proj">
+          <summary class="card__sum">
+            <span class="tile tile--p" aria-hidden="true">{p.mark}</span>
+            <span class="card__text">
+              <span class="card__name serif">
+                {p.name}
+                {p.url && <span class="live">live</span>}
+              </span>
+              <span class="card__line">{p.line}</span>
+            </span>
+            <span class="chev" aria-hidden="true"></span>
+          </summary>
+          <div class="card__more">
+            <p>{p.body}</p>
+            <p class="tags">{p.tags.map((t) => <span>{t}</span>)}</p>
+            {(p.url || p.repo) && (
+              <p class="go">
+                {p.url && <a class="u" href={p.url} target="_blank" rel="noopener">Open it ↗</a>}
+                {p.repo && <a class="u" href={p.repo} target="_blank" rel="noopener">Source ↗</a>}
+              </p>
+            )}
+          </div>
+        </details>
+      ))}
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sec__head rv">
+      <h2 class="sec__title">Open source</h2>
+      <a class="sec__aside" href={links.github} target="_blank" rel="noopener">Take a look inside ↗</a>
+    </div>
+    <ul class="list rv">
+      {openSource.map((r) => (
+        <li>
+          <a class="leader" href={`https://github.com/${r.repo}`} target="_blank" rel="noopener">
+            <span class="leader__main repo">{r.repo}</span>
+            <span class="leader__fill"></span>
+            <span class="leader__meta">{r.lang}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+</Base>
+
+<style>
+  .top {
+    margin-top: 44px;
+  }
+  .intro {
+    margin-top: 56px;
+  }
+  .name {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(44px, 8vw, 64px);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    margin: 14px 0 0;
+  }
+  .beat {
+    display: inline-block;
+    width: 0.16em;
+    height: 0.16em;
+    margin-left: 0.06em;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 18px var(--accent);
+    animation: beat 2.4s infinite;
+  }
+  @keyframes beat {
+    0%, 30%, 100% { transform: scale(1); }
+    8% { transform: scale(1.45); }
+    16% { transform: scale(1.05); }
+    22% { transform: scale(1.3); }
+  }
+  .now {
+    margin: 18px 0 0;
+    font-size: 17px;
+    color: var(--muted);
+  }
+  .hl {
+    color: var(--text);
+    background-image: linear-gradient(var(--accent), var(--accent));
+    background-size: 100% 1px;
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+  }
+  .social {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin-top: 22px;
+  }
+  .social a {
+    color: var(--muted);
+    text-decoration: none;
+    transition: color 0.2s, transform 0.3s var(--ease);
+  }
+  .social a:hover {
+    color: var(--accent-ink);
+    transform: translateY(-2px);
+  }
+  .social__cv {
+    font-size: 13px;
+    padding: 4px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 99px;
+  }
+  .rule {
+    border: 0;
+    border-top: 1px dashed var(--line-strong);
+    margin: 40px 0;
+  }
+  .about {
+    font-size: 19px;
+    line-height: 1.7;
+    color: var(--muted);
+    margin: 0;
+  }
+  .edu {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    margin: 28px 0 0;
+    padding: 8px 16px;
+    border: 1px solid var(--line);
+    border-radius: 99px;
+    font-size: 14px;
+  }
+  .edu i {
+    font-style: normal;
+    color: var(--faint);
+  }
+  .edu .dim {
+    color: var(--muted);
+  }
+  .edu .acc {
+    color: var(--accent-ink);
+  }
+
+  .list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .post-title {
+    font-size: 16px;
+  }
+  .draft {
+    font-style: normal;
+    font-family: var(--mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    padding: 1px 5px;
+    margin-left: 8px;
+    vertical-align: 2px;
+  }
+  .repo {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--accent-ink);
+  }
+  .empty {
+    color: var(--muted);
+    margin: 0;
+  }
+
+  /* cards (work + projects) */
+  .cards {
+    display: grid;
+    gap: 12px;
+  }
+  .card {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--card);
+    transition: border-color 0.25s, background 0.25s;
+    interpolate-size: allow-keywords;
+  }
+  .card:hover,
+  .card[open] {
+    border-color: var(--line-strong);
+    background: var(--card-hover);
+  }
+  .card::details-content {
+    height: 0;
+    overflow: clip;
+    transition: height 0.4s var(--ease), content-visibility 0.4s allow-discrete;
+  }
+  .card[open]::details-content {
+    height: auto;
+  }
+  .card__sum {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 18px 20px;
+    list-style: none;
+  }
+  summary.card__sum {
+    cursor: pointer;
+  }
+  .card__sum::-webkit-details-marker {
+    display: none;
+  }
+  .tile {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+    border: 1px solid var(--line-strong);
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: 0.02em;
+    color: var(--text);
+    background:
+      radial-gradient(circle at 30% 25%, var(--accent-soft), transparent 70%),
+      var(--bg);
+    transition: border-color 0.25s, color 0.25s;
+  }
+  .card:hover .tile,
+  .card[open] .tile {
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+  .card__text {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    gap: 2px;
+  }
+  .card__name {
+    font-size: 21px;
+    line-height: 1.25;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .card__line {
+    font-size: 14.5px;
+    color: var(--muted);
+  }
+  .card__date {
+    flex: none;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .chip,
+  .live {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent-ink);
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    border-radius: 99px;
+    padding: 1px 7px;
+  }
+  .chip::before,
+  .live::before {
+    content: '';
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+    margin-right: 5px;
+    vertical-align: 1px;
+  }
+  .chev {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-right: 1.5px solid var(--muted);
+    border-bottom: 1.5px solid var(--muted);
+    transform: rotate(45deg) translate(-2px, -2px);
+    transition: transform 0.3s var(--ease);
+    margin-right: 4px;
+  }
+  .card[open] .chev {
+    transform: rotate(-135deg);
+  }
+  .card__more {
+    margin: 0;
+    padding: 0 20px 20px 90px;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  ul.card__more {
+    padding-left: 106px;
+  }
+  ul.card__more li + li {
+    margin-top: 6px;
+  }
+  .card__more p {
+    margin: 0 0 12px;
+  }
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .tags span {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--accent-soft);
+    color: var(--text);
+  }
+  .go {
+    display: flex;
+    gap: 20px;
+    font-size: 14px;
+  }
+  .go a {
+    color: var(--text);
+  }
+
+  @media (max-width: 600px) {
+    .top {
+      margin-top: 28px;
+    }
+    .about {
+      font-size: 17px;
+    }
+    .card__sum {
+      gap: 14px;
+      padding: 14px;
+    }
+    .tile {
+      width: 42px;
+      height: 42px;
+      font-size: 13px;
+    }
+    .card__name {
+      font-size: 18px;
+    }
+    .card__date {
+      display: none;
+    }
+    .card__more,
+    ul.card__more {
+      padding: 0 16px 16px 16px;
+    }
+    ul.card__more {
+      padding-left: 32px;
+    }
+  }
+</style>
