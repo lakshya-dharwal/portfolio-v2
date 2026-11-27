@@ -3,7 +3,7 @@
 export const profile = {
   name: 'Lakshya Dharwal',
   short: 'LD',
-  role: 'Biomedical engineer',
+  role: 'AI and biomedical engineer',
   now: ['PSView', 'Medtronic LABS'],
   about:
     'I build AI systems that read the human body: agentic pipelines that reason over biomedical evidence, genomic tools that settle ambiguous clinical calls, and medical devices taken from concept through patent. I like work where the science has to hold up and the engineering has to ship.',

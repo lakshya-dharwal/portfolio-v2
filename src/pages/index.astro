@@ -17,7 +17,7 @@ const { links } = profile;
     <p class="hi rv">Hi, I'm</p>
     <h1 class="name rv">{profile.name}<span class="beat" aria-hidden="true"></span></h1>
     <p class="now rv">
-      {profile.role}. Building AI at {profile.now.map((n, i) => (<><span class="hl">{n}</span>{i < profile.now.length - 2 ? ', ' : i === profile.now.length - 2 ? ' and ' : '.'}</>))}
+      {profile.role}. Building at {profile.now.map((n, i) => (<><span class="hl">{n}</span>{i < profile.now.length - 2 ? ', ' : i === profile.now.length - 2 ? ' and ' : '.'}</>))}
     </p>
     <hr class="rule" />
 
