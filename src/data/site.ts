@@ -129,16 +129,14 @@ export const projects: Project[] = [
     line: 'Ranks approved drugs that could treat a new disease, with the evidence for each',
     body: 'Give it a disease and it returns FDA-approved drugs worth repurposing, each with a score you can take apart. A weighted pipeline runs over Open Targets, DrugBank, PubMed and OpenFDA, checked from day one against known repurposing cases. The model only ranks and summarises; it never makes up the data.',
     tags: ['Next.js', 'FastAPI', 'LangGraph', 'Open Targets'],
-    url: 'https://drug-detective.vercel.app',
     repo: 'https://github.com/lakshya-dharwal/drug-detective',
   },
   {
     name: 'SnipGen',
     mark: 'Sg',
-    line: 'CRISPR guide RNA design for four Cas variants, live',
+    line: 'CRISPR guide RNA design for four Cas variants',
     body: 'An Azimuth-style on-target model trained on 5,310 measured guides (val Spearman 0.556), with population-level variant filtering so guides don’t land on common SNPs.',
     tags: ['PyTorch', 'BioPython', 'FastAPI'],
-    url: 'https://snipgen-g4on.vercel.app',
     repo: 'https://github.com/lakshya-dharwal/Snipgen',
   },
   {
