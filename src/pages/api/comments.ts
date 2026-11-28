@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
+import { redis, redisEnv as env, clean, clientIp, json } from '../../lib/redis';
 
 // Post comments, stored in the same Upstash Redis as the visitor counter (REST, no SDK).
 //   GET  /api/comments?slug=…           → { comments: [...] } newest first
@@ -15,36 +16,12 @@ const MAX_STORED = 500;
 const PER_IP_PER_10_MIN = 5;
 const dev = new Map<string, Comment[]>();
 
-const env = () => {
-  const url = import.meta.env.UPSTASH_REDIS_REST_URL ?? import.meta.env.KV_REST_API_URL;
-  const token = import.meta.env.UPSTASH_REDIS_REST_TOKEN ?? import.meta.env.KV_REST_API_TOKEN;
-  return url && token ? { url, token } : null;
-};
-
-async function redis(cmds: (string | number)[][]) {
-  const s = env()!;
-  const res = await fetch(`${s.url}/pipeline`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${s.token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(cmds),
-  });
-  if (!res.ok) throw new Error(`redis ${res.status}`);
-  return (await res.json()) as { result: unknown }[];
-}
-
 let slugs: Set<string> | null = null;
 async function isPost(slug: string) {
   if (!/^[a-z0-9][a-z0-9-]{0,99}$/.test(slug)) return false;
   slugs ??= new Set((await getCollection('blog', (p) => import.meta.env.DEV || !p.data.draft)).map((p) => p.id));
   return slugs.has(slug);
 }
-
-const clean = (s: unknown, max: number) =>
-  String(s ?? '')
-    .replace(/[\u0000-\u0009\u000B-\u001F\u007F​-‏‪-‮]/g, '')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim()
-    .slice(0, max);
 
 export const GET: APIRoute = async ({ url }) => {
   const slug = url.searchParams.get('slug') ?? '';
@@ -94,7 +71,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     return json({ comment }, 201);
   }
 
-  const ip = (request.headers.get('x-forwarded-for')?.split(',')[0] ?? clientAddress ?? 'unknown').trim();
+  const ip = clientIp(request, clientAddress);
   try {
     const rl = `rl:comment:${ip}`;
     const [count] = await redis([
@@ -112,9 +89,3 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     return json({ error: 'Could not save right now. Try again soon.' }, 502);
   }
 };
-
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
-  });

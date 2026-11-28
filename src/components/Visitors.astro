@@ -1,12 +1,25 @@
 ---
-// "1 here now | 469 visitors". Stays hidden until /api/visit answers,
-// so it never shows a made-up number (e.g. locally, before Upstash is set up).
+// Bottom-right pill: "● 1 here now | 469 visitors | Sign the guestbook".
+// The numbers stay hidden until /api/visit answers, so it never shows a made-up count
+// (e.g. before Upstash is set up). The guestbook nudge is always there, except on the guestbook itself.
+const { hideNudge = false } = Astro.props as { hideNudge?: boolean };
 ---
 
-<div class="vis" hidden aria-live="off">
-  <span class="vis__live"><span class="vis__dot" aria-hidden="true"></span><b class="vis__n">1</b> here now</span>
-  <span class="vis__sep" aria-hidden="true"></span>
-  <span><b class="vis__t">0</b> visitors</span>
+<div class="vis" hidden={hideNudge} aria-live="off">
+  <span class="vis__counts" hidden>
+    <span class="vis__live"><span class="vis__dot" aria-hidden="true"></span><b class="vis__n">1</b> here now</span>
+    <span class="vis__sep" aria-hidden="true"></span>
+    <span><b class="vis__t">0</b> visitors</span>
+  </span>
+  {!hideNudge && (
+    <>
+      <span class="vis__sep vis__sep--gb" aria-hidden="true" hidden></span>
+      <a class="vis__gb" href="/guestbook">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+        <span><span class="vis__x">Sign the </span>guestbook</span>
+      </a>
+    </>
+  )}
 </div>
 
 <style>
@@ -29,8 +42,25 @@
     font-variant-numeric: tabular-nums;
     animation: rise 0.6s var(--ease) both;
   }
-  .vis[hidden] {
-    display: none;
+  .vis[hidden],
+  .vis [hidden] {
+    display: none !important;
+  }
+  .vis__counts {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .vis__gb {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  .vis__gb:hover {
+    color: var(--accent-ink);
   }
   .vis b {
     font-weight: 500;
@@ -61,6 +91,9 @@
     50% { opacity: 0.35; }
   }
   @media (max-width: 600px) {
+    .vis__x {
+      display: none;
+    }
     .vis {
       right: 12px;
       bottom: 12px;
@@ -72,6 +105,8 @@
 
 <script>
   const box = document.querySelector<HTMLElement>('.vis')!;
+  const counts = box.querySelector<HTMLElement>('.vis__counts')!;
+  const gbSep = box.querySelector<HTMLElement>('.vis__sep--gb');
   const nEl = box.querySelector('.vis__n')!;
   const tEl = box.querySelector('.vis__t')!;
 
@@ -99,6 +134,8 @@
       const { live, total } = await r.json();
       nEl.textContent = String(Math.max(1, live));
       tEl.textContent = Number(total).toLocaleString('en-US');
+      counts.hidden = false;
+      if (gbSep) gbSep.hidden = false;
       box.hidden = false;
     } catch {}
   };

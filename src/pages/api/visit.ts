@@ -1,43 +1,41 @@
 import type { APIRoute } from 'astro';
+import { redis, redisEnv, json } from '../../lib/redis';
 
-// Visitor counter backed by Upstash Redis (REST, no SDK).
-// Works with either env naming: UPSTASH_REDIS_REST_* or the Vercel Marketplace KV_REST_API_*.
+// Visitor counter backed by Upstash Redis.
 // "here now" = browsers that pinged in the last LIVE_MS; "visitors" = unique browsers ever (HyperLogLog).
+// Without Redis it answers 204 (the pill hides its numbers); `npm run dev` keeps counts in memory.
 export const prerender = false;
 
 const LIVE_MS = 60_000;
+const devLive = new Map<string, number>();
+const devAll = new Set<string>();
 
 export const POST: APIRoute = async ({ request }) => {
-  const url = import.meta.env.UPSTASH_REDIS_REST_URL ?? import.meta.env.KV_REST_API_URL;
-  const token = import.meta.env.UPSTASH_REDIS_REST_TOKEN ?? import.meta.env.KV_REST_API_TOKEN;
-  // not set up yet: answer quietly so the page just hides the pill
-  if (!url || !token) return new Response(null, { status: 204 });
-
   let id = '';
   try {
     id = String((await request.json()).id ?? '');
   } catch {}
   if (!/^[a-z0-9-]{8,64}$/i.test(id)) return json({ error: 'bad id' }, 400);
-
   const now = Date.now();
-  const res = await fetch(`${url}/pipeline`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify([
+
+  if (!redisEnv()) {
+    if (!import.meta.env.DEV) return new Response(null, { status: 204 });
+    devLive.set(id, now);
+    devAll.add(id);
+    for (const [k, t] of devLive) if (t < now - LIVE_MS) devLive.delete(k);
+    return json({ live: devLive.size, total: devAll.size });
+  }
+
+  try {
+    const out = await redis([
       ['ZADD', 'site:live', now, id],
       ['ZREMRANGEBYSCORE', 'site:live', '-inf', now - LIVE_MS],
       ['ZCARD', 'site:live'],
       ['PFADD', 'site:visitors', id],
       ['PFCOUNT', 'site:visitors'],
-    ]),
-  });
-  if (!res.ok) return json({ error: 'store unavailable' }, 502);
-  const out = (await res.json()) as { result: number }[];
-  return json({ live: out[2].result, total: out[4].result });
+    ]);
+    return json({ live: out[2].result, total: out[4].result });
+  } catch {
+    return json({ error: 'store unavailable' }, 502);
+  }
 };
-
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
-  });

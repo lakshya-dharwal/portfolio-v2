@@ -1,0 +1,450 @@
+---
+import Base from '../layouts/Base.astro';
+import { STAMPS } from './api/guestbook';
+---
+
+<Base title="Guestbook · Lakshya Dharwal" description="Say hi. Leave a note on the wall." active="guestbook">
+  <header class="head">
+    <p class="eyebrow rv">Say hi</p>
+    <h1 class="title rv">Guestbook</h1>
+    <p class="sub rv">Came over from LinkedIn, a post, or by accident? Leave a note on the wall. A line is plenty.</p>
+  </header>
+
+  <form class="gb rv" novalidate>
+    <label class="sr" for="gb-note">Your note</label>
+    <textarea id="gb-note" name="note" rows="3" maxlength="280" placeholder="Write something nice (or honest)…" required></textarea>
+    <fieldset class="gb__stamps">
+      <legend class="sr">Pick a stamp</legend>
+      {STAMPS.map((s, i) => (
+        <label class="gb__stamp">
+          <input type="radio" name="stamp" value={s} checked={i === 0} />
+          <span>{s}</span>
+        </label>
+      ))}
+      <span class="gb__left" aria-live="polite">280</span>
+    </fieldset>
+    <div class="gb__bar">
+      <label class="sr" for="gb-name">Your name</label>
+      <input id="gb-name" name="name" type="text" maxlength="40" placeholder="Your name" autocomplete="name" required />
+      <label class="sr" for="gb-from">Where you're from (optional)</label>
+      <input id="gb-from" name="from" type="text" maxlength="40" placeholder="From (optional)" />
+      <input class="gb__hp" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" />
+      <button class="gb__send" type="submit" disabled>Sign</button>
+    </div>
+  </form>
+  <p class="gb__msg" role="status"></p>
+
+  <section class="wall" aria-labelledby="wall-title">
+    <div class="wall__head">
+      <h2 class="wall__title" id="wall-title">The wall</h2>
+      <span class="wall__count"></span>
+    </div>
+    <ol class="wall__list"></ol>
+    <p class="wall__empty" hidden>Nobody's signed yet. You could be first.</p>
+    <p class="wall__off" hidden>The guestbook opens soon. Say hi on LinkedIn in the meantime.</p>
+  </section>
+</Base>
+
+<style>
+  .head {
+    margin-top: 8px;
+  }
+  .title {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(52px, 9vw, 80px);
+    line-height: 1;
+    letter-spacing: -0.035em;
+    margin: 12px 0 0;
+  }
+  .sub {
+    margin: 20px 0 0;
+    font-size: 19px;
+    line-height: 1.6;
+    color: var(--muted);
+    max-width: 34em;
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  /* form */
+  .gb {
+    margin-top: 40px;
+    border: 1px solid var(--line-strong);
+    border-radius: 16px;
+    background: var(--card);
+    transition: border-color 0.2s, box-shadow 0.3s var(--ease);
+  }
+  .gb:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+  }
+  .gb textarea,
+  .gb input[type='text'] {
+    font: inherit;
+    color: var(--text);
+    background: none;
+    border: 0;
+    outline: none;
+  }
+  .gb textarea {
+    display: block;
+    width: 100%;
+    min-height: 96px;
+    padding: 16px 18px 8px;
+    resize: vertical;
+    font-family: var(--serif);
+    font-size: 20px;
+    line-height: 1.5;
+  }
+  .gb textarea::placeholder,
+  .gb input::placeholder {
+    color: var(--faint);
+  }
+  .gb__stamps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    padding: 4px 14px 10px;
+    border: 0;
+  }
+  .gb__stamp input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .gb__stamp span {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    font-size: 17px;
+    cursor: pointer;
+    filter: grayscale(0.7);
+    opacity: 0.6;
+    transition: transform 0.25s var(--ease), opacity 0.2s, filter 0.2s, background 0.2s;
+  }
+  .gb__stamp span:hover {
+    opacity: 1;
+    filter: none;
+    transform: translateY(-2px);
+  }
+  .gb__stamp input:checked + span {
+    opacity: 1;
+    filter: none;
+    background: var(--accent-soft);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+  .gb__stamp input:focus-visible + span {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .gb__left {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+  }
+  .gb__left.low {
+    color: #d9534f;
+  }
+  .gb__bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 8px 8px 18px;
+    border-top: 1px dashed var(--line);
+  }
+  .gb__bar input[type='text'] {
+    flex: 1;
+    min-width: 0;
+    font-size: 14.5px;
+    padding: 6px 0;
+  }
+  .gb__bar input[name='from'] {
+    padding-left: 12px;
+    border-left: 1px solid var(--line);
+  }
+  .gb__hp {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+  .gb__send {
+    flex: none;
+    padding: 9px 20px;
+    border-radius: 10px;
+    background: var(--accent);
+    color: #050605;
+    font-size: 14px;
+    font-weight: 500;
+    transition: opacity 0.2s, transform 0.2s var(--ease);
+  }
+  .gb__send:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+  .gb__send:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .gb__msg {
+    min-height: 1.4em;
+    margin: 10px 0 0 4px;
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+  .gb__msg.err {
+    color: #d9534f;
+  }
+  .gb.is-off {
+    display: none;
+  }
+
+  /* wall */
+  .wall {
+    margin-top: 48px;
+  }
+  .wall__head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .wall__title {
+    margin: 0;
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 30px;
+    letter-spacing: -0.02em;
+  }
+  .wall__count {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .wall__list {
+    list-style: none;
+    margin: 22px 0 0;
+    padding: 0;
+    columns: 2 260px;
+    column-gap: 14px;
+  }
+  .wall__list :global(li) {
+    break-inside: avoid;
+    margin-bottom: 14px;
+    padding: 18px 18px 14px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--card);
+    transform: rotate(var(--tilt, 0deg));
+    transition: transform 0.4s var(--ease), border-color 0.2s, background 0.2s;
+  }
+  .wall__list :global(li:hover) {
+    transform: rotate(0deg) translateY(-2px);
+    border-color: var(--line-strong);
+    background: var(--card-hover);
+  }
+  .wall__list :global(li.new) {
+    animation: pop 0.7s var(--ease) both;
+    border-color: var(--accent);
+  }
+  @keyframes pop {
+    from { opacity: 0; transform: scale(0.94) translateY(-10px); }
+  }
+  .wall__list :global(.n__stamp) {
+    float: right;
+    margin: -4px -4px 4px 10px;
+    font-size: 22px;
+    line-height: 1;
+  }
+  .wall__list :global(.n__text) {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 19px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .wall__list :global(.n__who) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 8px;
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .wall__list :global(.n__name) {
+    font-weight: 500;
+    color: var(--text);
+  }
+  .wall__list :global(.n__name::before) {
+    content: '— ';
+    color: var(--faint);
+  }
+  .wall__list :global(.n__meta) {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--faint);
+  }
+  .wall__empty,
+  .wall__off {
+    margin: 22px 0 0;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  @media (max-width: 520px) {
+    .gb__bar {
+      flex-wrap: wrap;
+      padding: 8px 8px 8px 14px;
+    }
+    .gb__bar input[name='from'] {
+      padding-left: 0;
+      border-left: 0;
+    }
+    .gb__bar input[type='text'] {
+      flex: 1 1 40%;
+    }
+    .gb__send {
+      flex: 1 1 100%;
+    }
+  }
+</style>
+
+<script>
+  type Note = { id: string; name: string; note: string; stamp: string; from: string; at: number };
+
+  const form = document.querySelector<HTMLFormElement>('.gb')!;
+  const list = document.querySelector<HTMLOListElement>('.wall__list')!;
+  const count = document.querySelector<HTMLElement>('.wall__count')!;
+  const empty = document.querySelector<HTMLElement>('.wall__empty')!;
+  const off = document.querySelector<HTMLElement>('.wall__off')!;
+  const msg = document.querySelector<HTMLElement>('.gb__msg')!;
+  const left = form.querySelector<HTMLElement>('.gb__left')!;
+  const send = form.querySelector<HTMLButtonElement>('.gb__send')!;
+  const noteEl = form.elements.namedItem('note') as HTMLTextAreaElement;
+  const nameEl = form.elements.namedItem('name') as HTMLInputElement;
+  const fromEl = form.elements.namedItem('from') as HTMLInputElement;
+  const hp = form.elements.namedItem('website') as HTMLInputElement;
+
+  const rel = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+  const ago = (t: number) => {
+    const s = (t - Date.now()) / 1000;
+    const steps: [Intl.RelativeTimeFormatUnit, number][] = [['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60]];
+    for (const [u, n] of steps) if (Math.abs(s) >= n) return rel.format(Math.round(s / n), u);
+    return 'just now';
+  };
+  // a small, stable tilt per note so the wall feels hand-pinned
+  const tilt = (id: string) => ((([...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 3) % 7) - 3) * 0.35).toFixed(2);
+
+  let n = 0;
+  const setCount = (k: number) => {
+    n = k;
+    count.textContent = k ? `${k} note${k === 1 ? '' : 's'}` : '';
+    empty.hidden = k > 0;
+  };
+
+  // built with textContent only: nothing a visitor types is parsed as HTML
+  const card = (x: Note, fresh = false) => {
+    const li = document.createElement('li');
+    if (fresh) li.className = 'new';
+    li.style.setProperty('--tilt', `${tilt(x.id)}deg`);
+    const stamp = document.createElement('span');
+    stamp.className = 'n__stamp';
+    stamp.setAttribute('aria-hidden', 'true');
+    stamp.textContent = x.stamp;
+    const text = document.createElement('p');
+    text.className = 'n__text';
+    text.textContent = x.note;
+    const who = document.createElement('div');
+    who.className = 'n__who';
+    const name = document.createElement('span');
+    name.className = 'n__name';
+    name.textContent = x.name;
+    const meta = document.createElement('time');
+    meta.className = 'n__meta';
+    meta.dateTime = new Date(x.at).toISOString();
+    meta.title = new Date(x.at).toLocaleString();
+    meta.textContent = [x.from, ago(x.at)].filter(Boolean).join(' · ');
+    who.append(name, meta);
+    li.append(stamp, text, who);
+    return li;
+  };
+
+  const sync = () => {
+    const k = 280 - noteEl.value.length;
+    left.textContent = String(k);
+    left.classList.toggle('low', k < 20);
+    send.disabled = !nameEl.value.trim() || noteEl.value.trim().length < 2;
+  };
+  try {
+    nameEl.value = localStorage.getItem('cm-name') ?? '';
+  } catch {}
+  sync();
+  form.addEventListener('input', sync);
+  noteEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) form.requestSubmit();
+  });
+
+  const turnOff = () => {
+    form.classList.add('is-off');
+    msg.hidden = true;
+    off.hidden = false;
+    empty.hidden = true;
+  };
+
+  fetch('/api/guestbook')
+    .then(async (r) => {
+      if (r.status === 204 || !r.ok) return turnOff();
+      const { notes } = (await r.json()) as { notes: Note[] };
+      list.replaceChildren(...notes.map((x) => card(x)));
+      setCount(notes.length);
+    })
+    .catch(turnOff);
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (send.disabled) return;
+    send.disabled = true;
+    msg.className = 'gb__msg';
+    msg.textContent = 'Pinning it up…';
+    try {
+      const stamp = (form.querySelector<HTMLInputElement>('input[name="stamp"]:checked')?.value) ?? '';
+      const r = await fetch('/api/guestbook', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: nameEl.value, note: noteEl.value, from: fromEl.value, stamp, website: hp.value }),
+      });
+      if (r.status === 204) return turnOff();
+      const out = await r.json();
+      if (!r.ok) throw new Error(out.error ?? 'Something went wrong.');
+      try {
+        localStorage.setItem('cm-name', nameEl.value.trim());
+      } catch {}
+      if (out.note) {
+        list.prepend(card(out.note, true));
+        setCount(n + 1);
+      }
+      noteEl.value = '';
+      msg.textContent = "Thanks for stopping by! You're on the wall.";
+    } catch (err) {
+      msg.className = 'gb__msg err';
+      msg.textContent = (err as Error).message;
+    } finally {
+      sync();
+    }
+  });
+</script>
