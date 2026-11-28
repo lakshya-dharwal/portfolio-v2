@@ -7,9 +7,9 @@ const { hideNudge = false } = Astro.props as { hideNudge?: boolean };
 
 <div class="vis" hidden={hideNudge} aria-live="off">
   <span class="vis__counts" hidden>
-    <span class="vis__live"><span class="vis__dot" aria-hidden="true"></span><b class="vis__n">1</b> here now</span>
-    <span class="vis__sep" aria-hidden="true"></span>
-    <span><b class="vis__t">0</b> visitors</span>
+    <span class="vis__live" hidden><span class="vis__dot" aria-hidden="true"></span><b class="vis__n">1</b> here now</span>
+    <span class="vis__sep vis__sep--live" aria-hidden="true" hidden></span>
+    <span><b class="vis__t">0</b><span class="vis__tw"> visitors</span></span>
   </span>
   {!hideNudge && (
     <>
@@ -109,31 +109,53 @@ const { hideNudge = false } = Astro.props as { hideNudge?: boolean };
   const gbSep = box.querySelector<HTMLElement>('.vis__sep--gb');
   const nEl = box.querySelector('.vis__n')!;
   const tEl = box.querySelector('.vis__t')!;
+  const tWord = box.querySelector('.vis__tw')!;
 
   let id = '';
+  let first = true; // counted once per browser toward the total (remembered in 'vc')
   try {
     id = localStorage.getItem('vid') ?? '';
     if (!id) {
       id = crypto.randomUUID();
       localStorage.setItem('vid', id);
     }
+    first = !localStorage.getItem('vc');
   } catch {
     id = crypto.randomUUID();
   }
+  let done = false;
 
   const ping = async () => {
-    if (document.hidden) return;
+    if (document.hidden || done) return;
     try {
       const r = await fetch('/api/visit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id }),
+        body: JSON.stringify({ id, first }),
       });
-      if (r.status === 204) return clearInterval(timer); // counter not configured
+      if (r.status === 204) {
+        done = true; // counter not configured
+        return clearInterval(timer);
+      }
       if (!r.ok) return;
-      const { live, total } = await r.json();
-      nEl.textContent = String(Math.max(1, live));
+      if (first) {
+        first = false;
+        try {
+          localStorage.setItem('vc', '1');
+        } catch {}
+      }
+      const { live, total } = (await r.json()) as { live: number | null; total: number };
+      // live is null when only the total is tracked (no Redis): show "N visitors" and stop pinging
+      const hasLive = typeof live === 'number';
+      box.querySelector<HTMLElement>('.vis__live')!.hidden = !hasLive;
+      box.querySelector<HTMLElement>('.vis__sep--live')!.hidden = !hasLive;
+      if (hasLive) nEl.textContent = String(Math.max(1, live));
+      else {
+        done = true;
+        clearInterval(timer);
+      }
       tEl.textContent = Number(total).toLocaleString('en-US');
+      tWord.textContent = Number(total) === 1 ? ' visitor' : ' visitors';
       counts.hidden = false;
       if (gbSep) gbSep.hidden = false;
       box.hidden = false;
