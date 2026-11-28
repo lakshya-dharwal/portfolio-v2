@@ -1,6 +1,9 @@
 ---
 import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
+import Toc from '../../components/Toc.astro';
+import Listen from '../../components/Listen.astro';
+import Comments from '../../components/Comments.astro';
 import { getPosts, fmtLong, readMins } from '../../lib/posts';
 
 export async function getStaticPaths() {
@@ -12,43 +15,96 @@ export async function getStaticPaths() {
 }
 
 const { post, newer, older } = Astro.props;
-const { Content } = await render(post);
+const { Content, headings } = await render(post);
 const d = post.data;
+const mins = readMins(post.body);
 ---
 
 <Base title={`${d.title} · Lakshya Dharwal`} description={d.summary} active="writing">
-  <article class="post">
+  <div class="progress" aria-hidden="true"><span data-progress></span></div>
+
+  <article class="post" id="top">
     <a class="back" href="/writing"><span aria-hidden="true">←</span> All writing</a>
 
     <p class="eyebrow kind">{d.kind}{d.draft && ' · draft'}</p>
-    <h1 class="title">{d.title}</h1>
+    <h1 class="title" data-post-title>{d.title}</h1>
     <p class="meta">
       <time datetime={d.date.toISOString()}>{fmtLong(d.date)}</time>
-      <span>·</span>
-      <span>{readMins(post.body)} min read</span>
+      <span aria-hidden="true">·</span>
+      <span>{mins} min read</span>
+      <span aria-hidden="true">·</span>
+      <a class="meta__c" href="#comments"><span data-comment-count>Comments</span> <span aria-hidden="true">↓</span></a>
     </p>
+    <p class="lede" data-post-lede>{d.summary}</p>
     {d.source && (
       <p class="source">
         <span class="eyebrow">Reading</span>
         <a class="u" href={d.source.url} target="_blank" rel="noopener">{d.source.label} ↗</a>
       </p>
     )}
-    <p class="lede">{d.summary}</p>
 
-    <div class="prose">
+    <Listen slug={post.id} />
+    <div class="toc-compact"><Toc headings={headings} mins={mins} variant="compact" /></div>
+
+    <div class="prose" data-prose>
       <Content />
     </div>
 
-    <nav class="pager" aria-label="More posts">
-      {older ? <a href={`/writing/${older.id}`}><span class="eyebrow">Older</span>{older.data.title}</a> : <span></span>}
-      {newer && <a class="r" href={`/writing/${newer.id}`}><span class="eyebrow">Newer</span>{newer.data.title}</a>}
-    </nav>
+    <Comments slug={post.id} />
+
+    {(older || newer) && (
+      <nav class="pager" aria-label="More posts">
+        {older ? <a href={`/writing/${older.id}`}><span class="eyebrow">Older</span>{older.data.title}</a> : <span></span>}
+        {newer && <a class="r" href={`/writing/${newer.id}`}><span class="eyebrow">Newer</span>{newer.data.title}</a>}
+      </nav>
+    )}
   </article>
+
+  <Toc slot="aside" headings={headings} mins={mins} />
 </Base>
 
 <style>
   .post {
     margin-top: 0;
+  }
+  /* thin reading-progress line across the top of the window */
+  .progress {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 40;
+    height: 2px;
+    pointer-events: none;
+  }
+  .progress span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+  }
+  /* the rail lives in the right column on wide screens; below that the compact list takes over */
+  @media (min-width: 1240px) {
+    :global(.aside__inner) {
+      position: sticky;
+      top: 40px;
+    }
+    .toc-compact {
+      display: none;
+    }
+  }
+  @media (max-width: 1239px) {
+    :global(.aside) {
+      display: none;
+    }
+  }
+  .meta__c {
+    color: inherit;
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  .meta__c:hover {
+    color: var(--accent-ink);
   }
   .back {
     display: inline-block;
@@ -73,6 +129,7 @@ const d = post.data;
   }
   .meta {
     display: flex;
+    flex-wrap: wrap;
     gap: 10px;
     margin: 18px 0 0;
     font-size: 14px;
@@ -81,8 +138,9 @@ const d = post.data;
   .source {
     display: flex;
     align-items: baseline;
-    gap: 12px;
-    margin: 22px 0 0;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin: 24px 0 0;
     padding: 10px 14px;
     border: 1px solid var(--line);
     border-left: 2px solid var(--accent);
@@ -91,17 +149,26 @@ const d = post.data;
     background: var(--card);
   }
   .lede {
-    margin: 32px 0 0;
+    margin: 24px 0 0;
     font-size: 20px;
     line-height: 1.6;
     color: var(--muted);
   }
   .prose {
-    margin-top: 36px;
-    padding-top: 36px;
-    border-top: 1px dashed var(--line-strong);
+    margin-top: 40px;
     font-size: 17.5px;
     line-height: 1.8;
+  }
+  .prose :global(h2),
+  .prose :global(h3) {
+    scroll-margin-top: 88px;
+  }
+  /* sentence being read aloud by the Listen player */
+  .prose :global(.is-reading) {
+    background: var(--accent-soft);
+    border-radius: 6px;
+    box-shadow: 0 0 0 6px var(--accent-soft);
+    transition: background 0.3s, box-shadow 0.3s;
   }
   .prose :global(h2) {
     font-family: var(--serif);

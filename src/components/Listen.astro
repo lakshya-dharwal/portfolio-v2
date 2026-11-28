@@ -1,0 +1,301 @@
+---
+// "Listen to this post": plays the narration made by `npm run audio -- <slug>` (Kokoro, open-source
+// TTS). Highlights the paragraph being read using the timings saved next to the audio, and lets you
+// seek by clicking the waveform. Renders nothing for posts that have no audio yet.
+import fs from 'node:fs';
+import path from 'node:path';
+
+interface Props {
+  slug: string;
+}
+const { slug } = Astro.props;
+
+type Narration = { src: string; voice: string; duration: number; blocks: ([number, number] | null)[]; peaks: number[] };
+let n: Narration | null = null;
+try {
+  n = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'src/data/audio', `${slug}.json`), 'utf8'));
+} catch {}
+
+const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const voiceName = n ? n.voice.replace(/^[a-z]{2}_/, '').replace(/^./, (c) => c.toUpperCase()) : '';
+---
+
+{n && (
+  <div class="listen" data-listen data-blocks={JSON.stringify(n.blocks)} data-duration={n.duration}>
+    <audio preload="none" src={n.src}></audio>
+    <button class="listen__play" type="button" aria-label="Play" title="Listen">
+      <svg class="i-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.8v14.4a1 1 0 0 0 1.53.85l11.2-7.2a1 1 0 0 0 0-1.7L8.53 3.95A1 1 0 0 0 7 4.8Z"></path></svg>
+      <svg class="i-pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1.2"></rect><rect x="14" y="4.5" width="4" height="15" rx="1.2"></rect></svg>
+      <svg class="i-load" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9"></path></svg>
+    </button>
+    <div class="listen__body">
+      <div class="listen__row">
+        <span class="listen__title">Listen to this post</span>
+        <span class="listen__time"><span class="listen__at">0:00</span> / <span>{fmt(n.duration)}</span></span>
+      </div>
+      <div class="listen__wave" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        {n.peaks.map((p) => <i style={`--h:${Math.round(p * 100)}%`}></i>)}
+      </div>
+      <span class="listen__voice">Narrated by {voiceName} · AI voice</span>
+    </div>
+    <button class="listen__rate" type="button" aria-label="Playback speed" title="Playback speed">1×</button>
+  </div>
+)}
+
+<style>
+  .listen {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 28px;
+    padding: 14px 16px 14px 14px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--card);
+  }
+  .listen__play {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #050605;
+    box-shadow: 0 0 0 0 var(--accent-soft);
+    transition: transform 0.3s var(--ease), box-shadow 0.4s var(--ease);
+  }
+  .listen__play:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 0 6px var(--accent-soft);
+  }
+  .listen__play svg {
+    grid-area: 1 / 1;
+  }
+  .i-play {
+    transform: translateX(1px);
+  }
+  .i-pause,
+  .i-load,
+  .listen.playing .i-play,
+  .listen.loading .i-play,
+  .listen.loading .i-pause {
+    display: none;
+  }
+  .listen.playing .i-pause,
+  .listen.loading .i-load {
+    display: block;
+  }
+  .i-load {
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+  .listen.playing .listen__play {
+    animation: pulse 2s var(--ease) infinite;
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 var(--accent-soft); }
+    70% { box-shadow: 0 0 0 10px transparent; }
+  }
+  .listen__body {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    gap: 6px;
+  }
+  .listen__row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .listen__title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14.5px;
+    font-weight: 500;
+  }
+  .listen__time {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .listen__wave {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: 24px;
+    cursor: pointer;
+    border-radius: 4px;
+  }
+  .listen__wave i {
+    flex: 1;
+    min-width: 1px;
+    height: var(--h, 40%);
+    border-radius: 2px;
+    background: var(--line-strong);
+    transition: background 0.2s, transform 0.2s var(--ease);
+  }
+  .listen__wave i.on {
+    background: var(--accent);
+  }
+  .listen__wave:hover i {
+    transform: scaleY(1.12);
+  }
+  .listen__voice {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    color: var(--faint);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .listen__rate {
+    flex: none;
+    min-width: 46px;
+    padding: 6px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    transition: color 0.2s, border-color 0.2s;
+  }
+  .listen__rate:hover {
+    color: var(--accent-ink);
+    border-color: var(--accent);
+  }
+  @media (max-width: 480px) {
+    .listen {
+      gap: 12px;
+      padding: 12px;
+    }
+    .listen__play {
+      width: 40px;
+      height: 40px;
+    }
+    .listen__title {
+      font-size: 13.5px;
+    }
+    .listen__time {
+      font-size: 10.5px;
+    }
+    .listen__rate {
+      min-width: 0;
+      padding: 5px 8px;
+    }
+  }
+</style>
+
+<script>
+  const box = document.querySelector<HTMLElement>('[data-listen]');
+  const prose = document.querySelector<HTMLElement>('[data-prose]');
+
+  if (box && prose) {
+    const audio = box.querySelector('audio')!;
+    const play = box.querySelector<HTMLButtonElement>('.listen__play')!;
+    const rateBtn = box.querySelector<HTMLButtonElement>('.listen__rate')!;
+    const wave = box.querySelector<HTMLElement>('.listen__wave')!;
+    const bars = [...wave.querySelectorAll<HTMLElement>('i')];
+    const atEl = box.querySelector('.listen__at')!;
+    const timings = JSON.parse(box.dataset.blocks!) as ([number, number] | null)[];
+    const duration = Number(box.dataset.duration);
+
+    // same elements, same order, as the render script's blocks
+    const els = [...prose.querySelectorAll<HTMLElement>(':scope > p, :scope > h2, :scope > h3, :scope > blockquote, :scope > ul > li, :scope > ol > li')];
+
+    const RATES = [1, 1.25, 1.5, 2, 0.85];
+    const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+    const dur = () => (Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : duration);
+
+    let reading: HTMLElement | null = null;
+    const mark = (el: HTMLElement | null, follow: boolean) => {
+      if (reading === el) return;
+      reading?.classList.remove('is-reading');
+      reading = el;
+      if (!el) return;
+      el.classList.add('is-reading');
+      const r = el.getBoundingClientRect();
+      if (follow && (r.top < 80 || r.bottom > innerHeight - 40)) {
+        el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      }
+    };
+    const blockAt = (t: number) => {
+      for (let i = 0; i < timings.length; i++) {
+        const b = timings[i];
+        if (b && t >= b[0] - 0.05 && t < b[1] + 0.5) return els[i] ?? null;
+      }
+      return null;
+    };
+
+    const paint = () => {
+      const t = audio.currentTime;
+      const p = Math.min(1, t / dur());
+      const lit = Math.round(p * bars.length);
+      bars.forEach((b, i) => b.classList.toggle('on', i < lit));
+      atEl.textContent = fmt(t);
+      wave.setAttribute('aria-valuenow', String(Math.round(p * 100)));
+      if (!audio.paused || t > 0) mark(blockAt(t), !audio.paused);
+    };
+
+    play.addEventListener('click', () => {
+      if (audio.paused) {
+        box.classList.add('loading');
+        audio.play().catch(() => box.classList.remove('loading'));
+      } else audio.pause();
+    });
+    audio.addEventListener('playing', () => {
+      box.classList.remove('loading');
+      box.classList.add('playing');
+      play.setAttribute('aria-label', 'Pause');
+    });
+    audio.addEventListener('waiting', () => box.classList.add('loading'));
+    const paused = () => {
+      box.classList.remove('playing', 'loading');
+      play.setAttribute('aria-label', 'Play');
+    };
+    audio.addEventListener('pause', paused);
+    audio.addEventListener('ended', () => {
+      paused();
+      mark(null, false);
+    });
+    audio.addEventListener('timeupdate', paint);
+
+    rateBtn.addEventListener('click', () => {
+      const next = RATES[(RATES.indexOf(audio.playbackRate) + 1) % RATES.length];
+      audio.playbackRate = next;
+      rateBtn.textContent = `${next}×`;
+    });
+
+    const seek = (p: number) => {
+      audio.currentTime = Math.max(0, Math.min(0.999, p)) * dur();
+      paint();
+    };
+    wave.addEventListener('click', (e) => {
+      const r = wave.getBoundingClientRect();
+      seek((e.clientX - r.left) / r.width);
+    });
+    wave.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault();
+      audio.currentTime = Math.max(0, Math.min(dur(), audio.currentTime + (e.key === 'ArrowRight' ? 10 : -10)));
+      paint();
+    });
+
+    // click a paragraph while listening to jump the narration there
+    prose.addEventListener('click', (e) => {
+      if (audio.paused || (e.target as Element).closest('a')) return;
+      const el = (e.target as Element).closest<HTMLElement>('p, h2, h3, blockquote, li');
+      const i = el ? els.indexOf(el) : -1;
+      const b = i >= 0 ? timings[i] : null;
+      if (b) audio.currentTime = b[0];
+    });
+  }
+</script>

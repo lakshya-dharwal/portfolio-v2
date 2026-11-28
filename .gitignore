@@ -3,3 +3,6 @@ dist
 .astro
 .DS_Store
 .vercel
+.venv-tts
+scripts/tts/models
+voice-samples

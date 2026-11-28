@@ -5,7 +5,9 @@
     "dev": "astro dev --port 4322",
     "build": "astro build",
     "preview": "astro preview",
-    "dots": "node scripts/make-globe-dots.mjs"
+    "dots": "node scripts/make-globe-dots.mjs",
+    "audio:setup": "python3 -m venv .venv-tts && .venv-tts/bin/pip install -q kokoro-onnx soundfile && mkdir -p scripts/tts/models && curl -sSLf -o scripts/tts/models/kokoro-v1.0.int8.onnx https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.int8.onnx && curl -sSLf -o scripts/tts/models/voices-v1.0.bin https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin",
+    "audio": ".venv-tts/bin/python scripts/tts/render.py"
   },
   "dependencies": {
     "@astrojs/vercel": "^8.2.11",

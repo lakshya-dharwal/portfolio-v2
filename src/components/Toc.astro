@@ -1,0 +1,336 @@
+---
+// "On this page" for a post. `rail` is the sticky desktop version (dots on a line that fills as you
+// read); `compact` is the folding list shown above the post on narrower screens.
+// One script drives every instance on the page.
+interface Props {
+  headings: { depth: number; slug: string; text: string }[];
+  mins: number;
+  variant?: 'rail' | 'compact';
+}
+const { headings, mins, variant = 'rail' } = Astro.props;
+const items = [
+  ...headings.filter((h) => h.depth === 2 || h.depth === 3),
+  { depth: 2, slug: 'comments', text: 'Comments' },
+];
+---
+
+{variant === 'rail' ? (
+  <nav class="toc" aria-label="On this page" data-toc>
+    <p class="eyebrow toc__label">On this page</p>
+    <div class="toc__list">
+      <span class="toc__rail" aria-hidden="true"><span class="toc__fill"></span></span>
+      <ol>
+        {items.map((h, i) => (
+          <li class:list={[{ sub: h.depth === 3 }]}>
+            <a href={`#${h.slug}`} data-id={h.slug}>
+              <span class="toc__dot" aria-hidden="true"></span>
+              <span class="toc__n">{h.slug === 'comments' ? '··' : String(i + 1).padStart(2, '0')}</span>
+              <span class="toc__t">{h.text}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </div>
+    <div class="toc__foot">
+      <span class="toc__left" data-mins={mins}>{mins} min read</span>
+      <a class="toc__top" href="#top">Top <span aria-hidden="true">↑</span></a>
+    </div>
+  </nav>
+) : (
+  <details class="tocm" data-toc>
+    <summary>
+      <span class="eyebrow">On this page</span>
+      <span class="tocm__cur" aria-hidden="true"></span>
+      <svg class="tocm__chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg>
+    </summary>
+    <ol>
+      {items.map((h, i) => (
+        <li class:list={[{ sub: h.depth === 3 }]}>
+          <a href={`#${h.slug}`} data-id={h.slug}>
+            <span class="toc__n">{h.slug === 'comments' ? '··' : String(i + 1).padStart(2, '0')}</span>
+            <span class="toc__t">{h.text}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  </details>
+)}
+
+<style>
+  /* ── rail ── */
+  .toc {
+    font-size: 13.5px;
+  }
+  .toc__label {
+    font-size: 10.5px;
+    margin-bottom: 18px;
+  }
+  .toc__list {
+    position: relative;
+  }
+  .toc__rail {
+    position: absolute;
+    left: 4px;
+    top: 6px;
+    bottom: 6px;
+    width: 1px;
+    background: var(--line-strong);
+  }
+  .toc__fill {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: var(--fill, 0px);
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    transition: height 0.15s linear;
+  }
+  .toc ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 2px;
+  }
+  .toc a {
+    position: relative;
+    display: grid;
+    grid-template-columns: 9px 22px 1fr;
+    align-items: baseline;
+    column-gap: 10px;
+    padding: 6px 8px 6px 0;
+    text-decoration: none;
+    color: var(--faint);
+    line-height: 1.4;
+    transition: color 0.25s;
+  }
+  .toc .sub a {
+    padding-left: 14px;
+  }
+  .toc__dot {
+    align-self: center;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    border: 1px solid var(--line-strong);
+    background: var(--bg);
+    transition: background 0.25s, border-color 0.25s, box-shadow 0.25s, transform 0.3s var(--ease);
+  }
+  .toc__n {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+  }
+  .toc a:hover {
+    color: var(--text);
+  }
+  .toc a:hover .toc__dot {
+    border-color: var(--accent);
+  }
+  .toc a.done {
+    color: var(--muted);
+  }
+  .toc a.done .toc__dot {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .toc a.on {
+    color: var(--text);
+  }
+  .toc a.on .toc__n {
+    color: var(--accent-ink);
+  }
+  .toc a.on .toc__dot {
+    background: var(--accent);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-soft), 0 0 10px var(--accent);
+    transform: scale(1.1);
+  }
+  .toc__foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 20px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--line-strong);
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .toc__top {
+    color: var(--muted);
+    text-decoration: none;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s, color 0.2s;
+  }
+  .toc__top.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .toc__top:hover {
+    color: var(--accent-ink);
+  }
+
+  /* ── compact ── */
+  .tocm {
+    margin-top: 28px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--card);
+  }
+  .tocm summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    cursor: pointer;
+    list-style: none;
+  }
+  .tocm summary::-webkit-details-marker {
+    display: none;
+  }
+  .tocm .eyebrow {
+    flex: none;
+    font-size: 10.5px;
+  }
+  .tocm__cur {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+    color: var(--text);
+  }
+  .tocm__chev {
+    flex: none;
+    margin-left: auto;
+    color: var(--muted);
+    transition: transform 0.3s var(--ease);
+  }
+  .tocm[open] .tocm__chev {
+    transform: rotate(180deg);
+  }
+  .tocm ol {
+    list-style: none;
+    margin: 0;
+    padding: 4px 8px 10px;
+    border-top: 1px solid var(--line);
+  }
+  .tocm a {
+    display: flex;
+    gap: 12px;
+    padding: 8px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 14.5px;
+    color: var(--muted);
+  }
+  .tocm .sub a {
+    padding-left: 24px;
+  }
+  .tocm a:hover {
+    background: var(--card-hover);
+    color: var(--text);
+  }
+  .tocm a.on {
+    color: var(--text);
+  }
+  .tocm a.on .toc__n {
+    color: var(--accent-ink);
+  }
+  .tocm .toc__n {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding-top: 3px;
+    color: var(--faint);
+  }
+</style>
+
+<script>
+  const navs = [...document.querySelectorAll<HTMLElement>('[data-toc]')];
+  const prose = document.querySelector<HTMLElement>('[data-prose]');
+  const bar = document.querySelector<HTMLElement>('[data-progress]');
+
+  if (navs.length && prose) {
+    const ids = [...new Set([...navs[0].querySelectorAll<HTMLAnchorElement>('a[data-id]')].map((a) => a.dataset.id!))];
+    const targets = ids.map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
+    const OFFSET = 120; // a heading counts as "current" once it scrolls above this line
+
+    const rail = document.querySelector<HTMLElement>('.toc');
+    const railList = rail?.querySelector<HTMLElement>('.toc__list');
+    const railLinks = rail ? [...rail.querySelectorAll<HTMLAnchorElement>('a[data-id]')] : [];
+    const left = rail?.querySelector<HTMLElement>('.toc__left');
+    const top = rail?.querySelector<HTMLElement>('.toc__top');
+    const mins = Number(left?.dataset.mins ?? 0);
+    const cur = document.querySelector<HTMLElement>('.tocm__cur');
+
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const tops = targets.map((t) => t.getBoundingClientRect().top);
+      let i = -1;
+      tops.forEach((y, k) => {
+        if (y < OFFSET) i = k;
+      });
+
+      for (const nav of navs) {
+        nav.querySelectorAll<HTMLAnchorElement>('a[data-id]').forEach((a) => {
+          const k = ids.indexOf(a.dataset.id!);
+          a.classList.toggle('on', k === i);
+          a.classList.toggle('done', k < i);
+          if (k === i) a.setAttribute('aria-current', 'true');
+          else a.removeAttribute('aria-current');
+        });
+      }
+      if (cur) cur.textContent = i >= 0 ? targets[i].textContent?.trim() ?? '' : '';
+
+      // overall reading progress through the post body
+      const r = prose.getBoundingClientRect();
+      const p = Math.min(1, Math.max(0, (OFFSET - r.top) / Math.max(1, r.height - innerHeight + OFFSET)));
+      bar?.style.setProperty('transform', `scaleX(${p})`);
+
+      // fill the rail up to the current dot, plus how far we are toward the next one
+      if (railList && railLinks.length) {
+        const dotY = railLinks.map((a) => a.offsetTop + a.offsetHeight / 2);
+        let fill = 0;
+        if (i < 0) {
+          const start = r.top + scrollY;
+          const first = tops[0] + scrollY;
+          fill = dotY[0] * Math.min(1, Math.max(0, (scrollY + OFFSET - start) / Math.max(1, first - start)));
+        } else if (i >= targets.length - 1) {
+          fill = dotY[dotY.length - 1];
+        } else {
+          const f = Math.min(1, Math.max(0, (OFFSET - tops[i]) / Math.max(1, tops[i + 1] - tops[i])));
+          fill = dotY[i] + f * (dotY[i + 1] - dotY[i]);
+        }
+        railList.style.setProperty('--fill', `${Math.max(0, fill - 6)}px`);
+      }
+
+      if (left) left.textContent = p > 0.985 ? 'Finished · thanks!' : p < 0.02 ? `${mins} min read` : `${Math.max(1, Math.ceil(mins * (1 - p)))} min left`;
+      top?.classList.toggle('show', scrollY > innerHeight * 0.8);
+    };
+    const queue = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    addEventListener('scroll', queue, { passive: true });
+    addEventListener('resize', queue);
+    update();
+
+    // jump smoothly and close the compact list
+    for (const nav of navs) {
+      nav.addEventListener('click', (e) => {
+        const a = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
+        if (!a) return;
+        const id = a.getAttribute('href')!.slice(1);
+        const el = id === 'top' ? document.body : document.getElementById(id);
+        if (!el) return;
+        e.preventDefault();
+        const y = id === 'top' ? 0 : el.getBoundingClientRect().top + scrollY - 88;
+        scrollTo({ top: y, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        history.replaceState(null, '', id === 'top' ? location.pathname : `#${id}`);
+        if (nav instanceof HTMLDetailsElement) nav.open = false;
+      });
+    }
+  }
+</script>

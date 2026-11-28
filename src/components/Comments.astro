@@ -1,0 +1,399 @@
+---
+// Comments under a post. Loads from /api/comments on the client, so posts stay static.
+interface Props {
+  slug: string;
+}
+const { slug } = Astro.props;
+---
+
+<section class="cm" id="comments" data-slug={slug} aria-labelledby="cm-title">
+  <div class="cm__head">
+    <h2 class="cm__title" id="cm-title">Comments <span class="cm__count" aria-live="polite"></span></h2>
+    <p class="cm__sub">Thoughts, pushback, a paper I should read next: all welcome.</p>
+  </div>
+
+  <form class="cm__form" novalidate>
+    <span class="cm__av cm__av--me" aria-hidden="true">?</span>
+    <div class="cm__box">
+      <label class="sr" for="cm-body">Comment</label>
+      <textarea id="cm-body" name="body" rows="3" maxlength="2000" placeholder="Write a comment…" required></textarea>
+      <div class="cm__bar">
+        <label class="sr" for="cm-name">Your name</label>
+        <input id="cm-name" name="name" type="text" maxlength="60" placeholder="Your name" autocomplete="name" required />
+        <input class="cm__hp" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" />
+        <span class="cm__hint"><kbd>⌘</kbd><kbd>↵</kbd></span>
+        <button class="cm__send" type="submit" disabled>Comment</button>
+      </div>
+    </div>
+  </form>
+  <p class="cm__msg" role="status"></p>
+
+  <ol class="cm__list"></ol>
+  <p class="cm__empty" hidden>No comments yet. Be the first.</p>
+  <p class="cm__off" hidden>Comments aren't switched on yet. Say hi on LinkedIn in the meantime.</p>
+</section>
+
+<style>
+  .cm {
+    margin-top: 80px;
+    padding-top: 40px;
+    border-top: 1px solid var(--line);
+    scroll-margin-top: 88px;
+  }
+  .cm__title {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 30px;
+    letter-spacing: -0.02em;
+    margin: 0;
+  }
+  .cm__count {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--muted);
+    vertical-align: 6px;
+    margin-left: 4px;
+  }
+  .cm__sub {
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .cm__form {
+    display: flex;
+    gap: 14px;
+    margin-top: 26px;
+  }
+  .cm__av,
+  .cm__list :global(.cm__av) {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: #fff;
+    background: hsl(var(--hue, 110) 45% 42%);
+  }
+  .cm__av--me {
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    border: 1px solid var(--line-strong);
+    transition: background 0.3s;
+  }
+  .cm__av--me.set {
+    background: hsl(var(--hue, 110) 45% 42%);
+    color: #fff;
+    border-color: transparent;
+  }
+  .cm__box {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: 14px;
+    background: var(--card);
+    transition: border-color 0.2s, box-shadow 0.3s var(--ease);
+  }
+  .cm__box:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+  }
+  .cm textarea,
+  .cm input {
+    font: inherit;
+    color: var(--text);
+    background: none;
+    border: 0;
+    outline: none;
+  }
+  .cm textarea {
+    display: block;
+    width: 100%;
+    min-height: 92px;
+    padding: 14px 16px 6px;
+    resize: vertical;
+    font-size: 15.5px;
+    line-height: 1.6;
+  }
+  .cm textarea::placeholder,
+  .cm input::placeholder {
+    color: var(--faint);
+  }
+  .cm__bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 8px 8px 16px;
+    border-top: 1px dashed var(--line);
+  }
+  .cm__bar input[name='name'] {
+    flex: 1;
+    min-width: 0;
+    font-size: 14px;
+    padding: 6px 0;
+  }
+  .cm__hp {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+  .cm__hint {
+    display: flex;
+    gap: 3px;
+  }
+  .cm__hint kbd {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--faint);
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    padding: 0 5px;
+  }
+  .cm__send {
+    flex: none;
+    padding: 8px 16px;
+    border-radius: 10px;
+    background: var(--accent);
+    color: #050605;
+    font-size: 14px;
+    font-weight: 500;
+    transition: opacity 0.2s, transform 0.2s var(--ease);
+  }
+  .cm__send:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+  .cm__send:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .cm__msg {
+    min-height: 1.4em;
+    margin: 8px 0 0 52px;
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+  .cm__msg.err {
+    color: #d9534f;
+  }
+  .cm__list {
+    list-style: none;
+    margin: 18px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 4px;
+  }
+  .cm__list :global(li) {
+    display: flex;
+    gap: 14px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .cm__list :global(li.new) {
+    animation: drop 0.6s var(--ease) both;
+  }
+  @keyframes drop {
+    from { opacity: 0; transform: translateY(-8px); }
+  }
+  .cm__list :global(.cm__main) {
+    flex: 1;
+    min-width: 0;
+  }
+  .cm__list :global(.cm__who) {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .cm__list :global(.cm__name) {
+    font-weight: 500;
+    font-size: 15px;
+  }
+  .cm__list :global(.cm__when) {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--faint);
+  }
+  .cm__list :global(.cm__text) {
+    margin: 4px 0 0;
+    font-size: 15.5px;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .cm__empty,
+  .cm__off {
+    margin: 22px 0 0 52px;
+    color: var(--muted);
+    font-size: 14.5px;
+  }
+  .cm.is-off .cm__form,
+  .cm.is-off .cm__msg {
+    display: none;
+  }
+  .cm.is-off .cm__off {
+    margin-left: 0;
+  }
+  @media (max-width: 600px) {
+    .cm__form .cm__av {
+      display: none;
+    }
+    .cm__msg,
+    .cm__empty {
+      margin-left: 0;
+    }
+    .cm__hint {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  type C = { id: string; name: string; body: string; at: number };
+
+  const root = document.querySelector<HTMLElement>('.cm');
+  if (root) {
+    const slug = root.dataset.slug!;
+    const form = root.querySelector<HTMLFormElement>('.cm__form')!;
+    const list = root.querySelector<HTMLOListElement>('.cm__list')!;
+    const count = root.querySelector<HTMLElement>('.cm__count')!;
+    const empty = root.querySelector<HTMLElement>('.cm__empty')!;
+    const off = root.querySelector<HTMLElement>('.cm__off')!;
+    const msg = root.querySelector<HTMLElement>('.cm__msg')!;
+    const me = root.querySelector<HTMLElement>('.cm__av--me')!;
+    const send = form.querySelector<HTMLButtonElement>('.cm__send')!;
+    const bodyEl = form.elements.namedItem('body') as HTMLTextAreaElement;
+    const nameEl = form.elements.namedItem('name') as HTMLInputElement;
+    const hp = form.elements.namedItem('website') as HTMLInputElement;
+    const metaCount = document.querySelector<HTMLElement>('[data-comment-count]');
+
+    const hue = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+    const initials = (s: string) =>
+      s
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((w) => w[0]!.toUpperCase())
+        .join('') || '?';
+    const rel = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+    const ago = (t: number) => {
+      const s = (t - Date.now()) / 1000;
+      const steps: [Intl.RelativeTimeFormatUnit, number][] = [['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60]];
+      for (const [u, n] of steps) if (Math.abs(s) >= n) return rel.format(Math.round(s / n), u);
+      return 'just now';
+    };
+
+    let n = 0;
+    const setCount = (k: number) => {
+      n = k;
+      count.textContent = k ? String(k) : '';
+      empty.hidden = k > 0;
+      if (metaCount) metaCount.textContent = k ? `${k} comment${k === 1 ? '' : 's'}` : 'Comments';
+    };
+
+    // built with textContent only: nothing a visitor types is ever parsed as HTML
+    const row = (c: C, fresh = false) => {
+      const li = document.createElement('li');
+      if (fresh) li.className = 'new';
+      const av = document.createElement('span');
+      av.className = 'cm__av';
+      av.style.setProperty('--hue', String(hue(c.name)));
+      av.textContent = initials(c.name);
+      av.setAttribute('aria-hidden', 'true');
+      const main = document.createElement('div');
+      main.className = 'cm__main';
+      const who = document.createElement('div');
+      who.className = 'cm__who';
+      const name = document.createElement('span');
+      name.className = 'cm__name';
+      name.textContent = c.name;
+      const when = document.createElement('time');
+      when.className = 'cm__when';
+      when.dateTime = new Date(c.at).toISOString();
+      when.title = new Date(c.at).toLocaleString();
+      when.textContent = ago(c.at);
+      who.append(name, when);
+      const text = document.createElement('p');
+      text.className = 'cm__text';
+      text.textContent = c.body;
+      main.append(who, text);
+      li.append(av, main);
+      return li;
+    };
+
+    const syncMe = () => {
+      const v = nameEl.value.trim();
+      me.textContent = v ? initials(v) : '?';
+      me.classList.toggle('set', !!v);
+      me.style.setProperty('--hue', String(hue(v)));
+      send.disabled = !v || bodyEl.value.trim().length < 2;
+    };
+    try {
+      nameEl.value = localStorage.getItem('cm-name') ?? '';
+    } catch {}
+    syncMe();
+    form.addEventListener('input', syncMe);
+
+    const turnOff = () => {
+      root.classList.add('is-off');
+      off.hidden = false;
+      empty.hidden = true;
+    };
+
+    fetch(`/api/comments?slug=${encodeURIComponent(slug)}`)
+      .then(async (r) => {
+        if (r.status === 204 || !r.ok) return turnOff();
+        const { comments } = (await r.json()) as { comments: C[] };
+        list.replaceChildren(...comments.map((c) => row(c)));
+        setCount(comments.length);
+      })
+      .catch(turnOff);
+
+    bodyEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) form.requestSubmit();
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (send.disabled) return;
+      send.disabled = true;
+      msg.className = 'cm__msg';
+      msg.textContent = 'Posting…';
+      try {
+        const r = await fetch('/api/comments', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ slug, name: nameEl.value, body: bodyEl.value, website: hp.value }),
+        });
+        if (r.status === 204) return turnOff();
+        const out = await r.json();
+        if (!r.ok) throw new Error(out.error ?? 'Something went wrong.');
+        try {
+          localStorage.setItem('cm-name', nameEl.value.trim());
+        } catch {}
+        if (out.comment) {
+          list.prepend(row(out.comment, true));
+          setCount(n + 1);
+        }
+        bodyEl.value = '';
+        msg.textContent = 'Thanks! Your comment is up.';
+      } catch (err) {
+        msg.className = 'cm__msg err';
+        msg.textContent = (err as Error).message;
+      } finally {
+        syncMe();
+      }
+    });
+  }
+</script>
