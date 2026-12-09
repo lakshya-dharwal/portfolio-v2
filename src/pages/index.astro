@@ -18,7 +18,7 @@ const { links } = profile;
     <p class="hi rv">Hi, I'm</p>
     <h1 class="name rv">{profile.name}<span class="beat" aria-hidden="true"></span></h1>
     <p class="now rv">
-      {profile.role}. Building at {profile.now.map((n, i) => (<><span class="hl">{n}</span>{i < profile.now.length - 2 ? ', ' : i === profile.now.length - 2 ? ' and ' : '.'}</>))}
+      {profile.role}. Building at {profile.now.map((n, i) => (<><a class="hl" href={n.url} target="_blank" rel="noopener">{n.name}</a>{i < profile.now.length - 2 ? ', ' : i === profile.now.length - 2 ? ' and ' : '.'}</>))}
     </p>
     <hr class="rule" />
 
@@ -138,10 +138,17 @@ const { links } = profile;
   }
   .hl {
     color: var(--text);
+    text-decoration: none;
     background-image: linear-gradient(var(--accent), var(--accent));
     background-size: 100% 1px;
     background-position: 0 100%;
     background-repeat: no-repeat;
+    transition: color 0.25s, background-size 0.25s;
+  }
+  .hl:hover,
+  .hl:focus-visible {
+    color: var(--accent);
+    background-size: 100% 2px;
   }
   .rule {
     border: 0;
