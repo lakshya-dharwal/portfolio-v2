@@ -1,0 +1,263 @@
+---
+// Fig: what ESM3 actually trains on. Three tracks (sequence, structure, function), random cells hidden,
+// the model fills them back in. Push masking high enough and filling in turns into writing something new.
+import Fig from '../Fig.astro';
+---
+
+<Fig
+  n="02"
+  title="Learning from the products of evolution: fill in the blanks."
+  caption="Roughly how ESM3 trains: hide random pieces of a protein's <b>sequence</b>, <b>structure</b> and <b>function</b>, and learn to fill them back in from whatever is left. Every example it learns from is a protein evolution already made. Drag the masking up and the job changes from <i>recalling</i> a known protein to <i>proposing</i> one. Redrawn from the idea in the paper's Fig. 1."
+>
+  <div class="mt" data-mt>
+    <svg viewBox="0 0 640 196" role="img" aria-label="Three rows of protein tokens with some hidden; the model fills hidden tokens back in.">
+      <g class="mt__labels">
+        <text x="0" y="36" class="t-mono"><tspan class="seq">●</tspan> Sequence</text>
+        <text x="0" y="82" class="t-mono"><tspan class="str">●</tspan> Structure</text>
+        <text x="0" y="128" class="t-mono"><tspan class="fun">●</tspan> Function</text>
+      </g>
+      <g class="mt__grid"></g>
+      <g class="mt__legend t-mono">
+        <text x="98" y="178" class="t-faint">structure:</text>
+        <path class="g-h" d="M170 174 q3 -6 6 0 t6 0 t6 0"></path><text x="194" y="178" class="t-faint">helix</text>
+        <path class="g-e" d="M232 174 h14 m-4 -4 l4 4 l-4 4"></path><text x="252" y="178" class="t-faint">strand</text>
+        <path class="g-c" d="M296 178 Q304 166 312 178"></path><text x="316" y="178" class="t-faint">loop</text>
+        <text x="372" y="178" class="t-faint">function:</text>
+        <rect x="438" y="170" width="9" height="9" rx="2" class="fn0"></rect><text x="451" y="178" class="t-faint">barrel</text>
+        <rect x="500" y="170" width="9" height="9" rx="2" class="fn1"></rect><text x="513" y="178" class="t-faint">chromophore</text>
+        <rect x="590" y="170" width="9" height="9" rx="2" class="fn2"></rect><text x="603" y="178" class="t-faint">surface</text>
+      </g>
+    </svg>
+    <div class="fx-row">
+      <label class="fx-range">
+        <span>Masking <output data-rate-out>40%</output></span>
+        <input type="range" min="10" max="95" step="5" value="40" data-rate aria-label="Fraction of tokens hidden" />
+      </label>
+    </div>
+    <p class="fx-note mt__note" data-note aria-live="polite"></p>
+  </div>
+</Fig>
+
+<style>
+  .mt__labels text {
+    font-size: 11.5px;
+    fill: var(--text);
+  }
+  .mt__labels .seq,
+  .mt :global(.c-seq) {
+    fill: var(--c-seq);
+  }
+  .mt__labels .str {
+    fill: var(--c-str);
+  }
+  .mt__labels .fun {
+    fill: var(--c-fun);
+  }
+  .mt__legend text {
+    font-size: 9.5px;
+  }
+  .mt :global(.g-h),
+  .mt :global(.g-e),
+  .mt :global(.g-c) {
+    fill: none;
+    stroke: var(--c-str);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .mt :global(.fn0) {
+    fill: var(--c-fun);
+  }
+  .mt :global(.fn1) {
+    fill: var(--glow);
+  }
+  .mt :global(.fn2) {
+    fill: color-mix(in srgb, var(--c-fun) 40%, transparent);
+  }
+  .mt :global(.cell rect.bg) {
+    fill: color-mix(in srgb, var(--k) 16%, transparent);
+    stroke: color-mix(in srgb, var(--k) 55%, transparent);
+    stroke-width: 1;
+    transition: fill 0.3s, stroke 0.3s;
+  }
+  .mt :global(.cell .v) {
+    transition: opacity 0.25s;
+  }
+  .mt :global(.cell text.v) {
+    font-family: var(--mono);
+    font-size: 14px;
+    fill: var(--text);
+    text-anchor: middle;
+  }
+  .mt :global(.cell .q) {
+    font-family: var(--mono);
+    font-size: 13px;
+    fill: var(--faint);
+    text-anchor: middle;
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+  .mt :global(.cell.masked rect.bg) {
+    fill: transparent;
+    stroke: var(--line-strong);
+    stroke-dasharray: 3 3;
+  }
+  .mt :global(.cell.masked .v) {
+    opacity: 0;
+  }
+  .mt :global(.cell.masked .q) {
+    opacity: 1;
+  }
+  .mt :global(.cell.filled rect.bg) {
+    fill: var(--accent-soft);
+    stroke: var(--accent);
+    stroke-width: 1.5;
+  }
+  .mt :global(.cell.novel text.v) {
+    fill: var(--accent-ink);
+    font-weight: 600;
+  }
+  .mt :global(.scan) {
+    fill: var(--accent);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .mt :global(.scan.on) {
+    opacity: 0.08;
+  }
+  .mt__note {
+    margin: 10px 0 0 !important;
+  }
+</style>
+
+<script>
+  import { onView, rng, svg, reduced } from '../inview';
+
+  const root = document.querySelector<HTMLElement>('[data-mt]');
+  if (root) {
+    const grid = root.querySelector<SVGGElement>('.mt__grid')!;
+    const rate = root.querySelector<HTMLInputElement>('[data-rate]')!;
+    const out = root.querySelector('[data-rate-out]')!;
+    const note = root.querySelector<HTMLElement>('[data-note]')!;
+
+    const SEQ = 'MSKGEELFTGVVPILV'.split('');
+    const STR = 'CCCCHHHCEEEEECCE'.split('');
+    const FUN = [2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0];
+    const N = SEQ.length;
+    const X0 = 98;
+    const W = 30;
+    const GAP = 3.4;
+    const AA = 'ACDEFGHIKLMNPQRSTVWY';
+    const glyph = {
+      H: (x: number, y: number) => `M${x - 9} ${y} q3 -6 6 0 t6 0 t6 0`,
+      E: (x: number, y: number) => `M${x - 8} ${y} h14 m-4 -4 l4 4 l-4 4`,
+      C: (x: number, y: number) => `M${x - 8} ${y + 4} Q${x} ${y - 10} ${x + 8} ${y + 4}`,
+    } as const;
+
+    type Cell = { g: SVGGElement; track: number; i: number; set: (v: string | number) => void; orig: string | number };
+    const cells: Cell[] = [];
+    const scan = svg('rect', { class: 'scan', x: X0 - 4, y: 12, width: 0, height: 132, rx: 8 }, grid);
+
+    for (let tr = 0; tr < 3; tr++) {
+      for (let i = 0; i < N; i++) {
+        const x = X0 + i * (W + GAP);
+        const y = 14 + tr * 46;
+        const cx = x + W / 2;
+        const cy = y + 19;
+        const g = svg('g', { class: 'cell', style: `--k: var(${['--c-seq', '--c-str', '--c-fun'][tr]})` }, grid);
+        svg('rect', { class: 'bg', x, y, width: W, height: 34, rx: 6 }, g);
+        const q = svg('text', { class: 'q', x: cx, y: cy + 4.5 }, g);
+        q.textContent = '?';
+        let set: Cell['set'];
+        let orig: string | number;
+        if (tr === 0) {
+          const t = svg('text', { class: 'v', x: cx, y: cy + 5 }, g);
+          set = (v) => (t.textContent = String(v));
+          orig = SEQ[i];
+        } else if (tr === 1) {
+          const p = svg('path', { class: `v g-${STR[i].toLowerCase()}` }, g);
+          set = (v) => {
+            p.setAttribute('d', glyph[v as 'H' | 'E' | 'C'](cx, cy - 1));
+            p.setAttribute('class', `v g-${String(v).toLowerCase()}`);
+          };
+          orig = STR[i];
+        } else {
+          const r = svg('rect', { class: `v fn${FUN[i]}`, x: cx - 7, y: cy - 8, width: 14, height: 14, rx: 3 }, g);
+          set = (v) => r.setAttribute('class', `v fn${v}`);
+          orig = FUN[i];
+        }
+        set(orig);
+        cells.push({ g, track: tr, i, set, orig });
+      }
+    }
+
+    const notes: [number, string][] = [
+      [35, 'Mostly a quiz. With this much context left, the answer is nearly given away.'],
+      [70, 'Harder. The model has to reason across sequence, shape and function at once.'],
+      [101, 'Almost blank. This isn’t filling in anymore. It’s proposing a protein that may never have existed.'],
+    ];
+    const describe = () => {
+      const v = Number(rate.value);
+      out.textContent = `${v}%`;
+      note.textContent = notes.find(([m]) => v < m)![1];
+    };
+    rate.addEventListener('input', describe);
+    describe();
+
+    let seed = 1;
+    let timers: number[] = [];
+    const wait = (ms: number) => new Promise<void>((res) => timers.push(window.setTimeout(res, ms)));
+
+    async function cycle() {
+      const r = rng(seed++);
+      const p = Number(rate.value) / 100;
+      const pick = cells.filter(() => r() < p);
+      cells.forEach((c) => {
+        c.g.classList.remove('filled', 'novel', 'masked');
+        c.set(c.orig);
+      });
+      await wait(700);
+      pick.forEach((c) => c.g.classList.add('masked'));
+      await wait(1100);
+      scan.classList.add('on');
+      // fill left to right, like attention sweeping the context
+      pick.sort((a, b) => a.i - b.i || a.track - b.track);
+      for (const c of pick) {
+        // the more is hidden, the more the model drifts away from the original
+        const novel = r() < Math.max(0, (p - 0.45) * 1.3);
+        if (novel) {
+          if (c.track === 0) c.set(AA[Math.floor(r() * AA.length)]);
+          else if (c.track === 1) c.set('HEC'[Math.floor(r() * 3)]);
+          else c.set(Math.floor(r() * 3));
+          if (c.track === 0) c.g.classList.add('novel');
+        }
+        c.g.classList.remove('masked');
+        c.g.classList.add('filled');
+        scan.setAttribute('width', String(c.i * (W + GAP) + W + 8));
+        await wait(Math.max(28, 900 / Math.max(1, pick.length)));
+      }
+      scan.classList.remove('on');
+      await wait(2400);
+      scan.setAttribute('width', '0');
+    }
+
+    let running = false;
+    async function loop() {
+      if (running) return;
+      running = true;
+      while (running) await cycle();
+    }
+
+    if (!reduced()) {
+      onView(root, loop);
+      // pause when off screen
+      new IntersectionObserver(([e]) => {
+        if (!e.isIntersecting) {
+          running = false;
+        } else if (!running && timers.length) loop();
+      }).observe(root);
+    } else {
+      rate.addEventListener('change', () => {});
+    }
+  }
+</script>

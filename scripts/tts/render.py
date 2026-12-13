@@ -34,6 +34,11 @@ SAY = {
     r"\bChatGPT\b": "Chat G P T",
     r"\bDeepMind\b": "Deep Mind",
     r"\barXiv\b": "archive",
+    r"\besmGFP\b": "E S M G F P",
+    r"\bESM3\b": "E S M 3",
+    r"\bpLDDT\b": "P L D D T",
+    r"\bGPT\b": "G P T",
+    r"\bDNA\b": "D N A",
 }
 
 GAP_SENTENCE = 0.28
@@ -66,6 +71,9 @@ def blocks(body: str):
     for chunk in re.split(r"\n\s*\n", body.strip()):
         c = chunk.strip()
         if not c:
+            continue
+        # .mdx: imports and figure components render as <figure>, which the player skips too
+        if c.startswith(("import ", "export ", "<")):
             continue
         if re.fullmatch(r"(-{3,}|\*{3,})", c):
             footer = True
@@ -100,7 +108,10 @@ def main():
     speed = float(sys.argv[3]) if len(sys.argv) > 3 else 1.0
     lang = "en-gb" if voice.startswith("b") else "en-us"
 
-    src = (ROOT / f"src/content/blog/{slug}.md").read_text()
+    path = ROOT / f"src/content/blog/{slug}.mdx"
+    if not path.exists():
+        path = path.with_suffix(".md")
+    src = path.read_text()
     m = re.match(r"---\n(.*?)\n---\n(.*)", src, re.S)
     if not m:
         sys.exit("no frontmatter")

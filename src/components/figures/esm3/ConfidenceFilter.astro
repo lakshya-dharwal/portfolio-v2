@@ -1,0 +1,290 @@
+---
+// Fig: filter predicted structures by confidence (pLDDT). Toy data. Shows two things at once:
+// confident ≠ correct (some wrong ones still pass), and the filter quietly reshapes which families
+// the next model gets to learn from.
+import Fig from '../Fig.astro';
+---
+
+<Fig
+  n="07"
+  title="Training on another model's homework."
+  caption="Toy data: 160 made-up predicted structures with made-up confidence scores. Drag the pLDDT cutoff. Fewer wrong structures get through, but not zero, because <b>confidence isn't correctness</b>. And watch the bar underneath: the families the previous model found hard (proteins with few relatives, floppy disordered ones) quietly drop out of what the next model learns from."
+>
+  <div class="cf" data-cf>
+    <svg viewBox="0 0 640 232" role="img" aria-label="Dots for predicted structures along a confidence axis. A cutoff removes low-confidence ones; some confident ones are still wrong.">
+      <rect class="cf__drop" x="20" y="10" width="0" height="186" rx="6"></rect>
+      <g class="cf__dots"></g>
+      <line class="cf__cut" x1="0" x2="0" y1="4" y2="200"></line>
+      <text class="t-mono cf__cutl" x="0" y="0">cutoff</text>
+      <line x1="20" x2="620" y1="204" y2="204" class="cf__axis"></line>
+      {[0, 20, 40, 60, 80, 100].map((v) => (
+        <text x={20 + v * 6} y="220" text-anchor="middle" class="t-mono t-faint cf__tick">{v}</text>
+      ))}
+      <text x="620" y="232" text-anchor="end" class="t-mono t-faint cf__tick">pLDDT · how sure the structure model was →</text>
+    </svg>
+
+    <div class="fx-row">
+      <label class="fx-range">
+        <span>Keep structures with pLDDT above <output data-out>70</output></span>
+        <input type="range" min="0" max="95" step="1" value="70" data-cut aria-label="pLDDT cutoff" />
+      </label>
+      <label class="cf__truth">
+        <input type="checkbox" data-truth checked />
+        <span>show which are actually wrong</span>
+      </label>
+    </div>
+
+    <div class="cf__stats">
+      <div><b data-kept>0</b><span>kept for training</span></div>
+      <div class="cf__bad"><b data-bad>0</b><span>kept, but wrong</span></div>
+      <div class="cf__mix">
+        <span class="cf__mixl">family mix · all predictions</span>
+        <div class="cf__bar" data-all></div>
+        <span class="cf__mixl">family mix · what the next model learns from</span>
+        <div class="cf__bar" data-kept-bar></div>
+        <div class="cf__key">
+          <span><i class="k0"></i>many relatives</span>
+          <span><i class="k1"></i>few relatives</span>
+          <span><i class="k2"></i>disordered</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</Fig>
+
+<style>
+  .cf__drop {
+    fill: color-mix(in srgb, var(--text) 4%, transparent);
+    stroke: var(--line);
+    stroke-dasharray: 3 4;
+  }
+  .cf__cut {
+    stroke: var(--accent);
+    stroke-width: 2;
+  }
+  .cf__cutl {
+    font-size: 10px;
+    fill: var(--accent-ink);
+  }
+  .cf__axis {
+    stroke: var(--line-strong);
+  }
+  .cf__tick {
+    font-size: 10px;
+  }
+  .cf :global(.p) {
+    transition:
+      opacity 0.35s,
+      r 0.35s;
+  }
+  .cf :global(.p.f0) {
+    fill: var(--accent);
+  }
+  .cf :global(.p.f1) {
+    fill: var(--c-amber);
+  }
+  .cf :global(.p.f2) {
+    fill: var(--c-fun);
+  }
+  .cf :global(.p.out) {
+    opacity: 0.16;
+  }
+  .cf :global(.w) {
+    fill: none;
+    stroke: var(--c-bad);
+    stroke-width: 1.6;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .cf.truth :global(.w) {
+    opacity: 0.9;
+  }
+  .cf.truth :global(.w.out) {
+    opacity: 0.18;
+  }
+  .cf.truth :global(.w.kept) {
+    animation: cf-ping 1.6s ease-in-out infinite;
+  }
+  @keyframes cf-ping {
+    50% {
+      stroke-width: 3;
+    }
+  }
+  .cf__truth {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .cf__truth input {
+    accent-color: var(--c-bad);
+  }
+  .cf__stats {
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    gap: 14px 22px;
+    align-items: start;
+    margin-top: 16px;
+  }
+  .cf__stats > div:not(.cf__mix) {
+    display: grid;
+    line-height: 1.1;
+  }
+  .cf__stats b {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 32px;
+  }
+  .cf__stats span {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+  .cf__bad b {
+    color: var(--c-bad);
+  }
+  .cf__mix {
+    display: grid;
+    gap: 4px;
+  }
+  .cf__bar {
+    display: flex;
+    height: 12px;
+    border-radius: 4px;
+    overflow: hidden;
+    background: var(--line);
+    margin-bottom: 4px;
+  }
+  .cf__bar :global(i) {
+    height: 100%;
+    transition: width 0.4s var(--ease);
+  }
+  .cf__bar :global(.k0),
+  .cf__key .k0 {
+    background: var(--accent);
+  }
+  .cf__bar :global(.k1),
+  .cf__key .k1 {
+    background: var(--c-amber);
+  }
+  .cf__bar :global(.k2),
+  .cf__key .k2 {
+    background: var(--c-fun);
+  }
+  .cf__key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+  }
+  .cf__key span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .cf__key i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+  @media (max-width: 600px) {
+    .cf__stats {
+      grid-template-columns: 1fr 1fr;
+    }
+    .cf__mix {
+      grid-column: 1 / -1;
+    }
+  }
+</style>
+
+<script>
+  import { rng, svg } from '../inview';
+
+  const root = document.querySelector<HTMLElement>('[data-cf]');
+  if (root) {
+    const g = root.querySelector<SVGGElement>('.cf__dots')!;
+    const cut = root.querySelector<HTMLInputElement>('[data-cut]')!;
+    const out = root.querySelector('[data-out]')!;
+    const truth = root.querySelector<HTMLInputElement>('[data-truth]')!;
+    const line = root.querySelector<SVGLineElement>('.cf__cut')!;
+    const lab = root.querySelector<SVGTextElement>('.cf__cutl')!;
+    const drop = root.querySelector<SVGRectElement>('.cf__drop')!;
+    const keptEl = root.querySelector('[data-kept]')!;
+    const badEl = root.querySelector('[data-bad]')!;
+    const allBar = root.querySelector<HTMLElement>('[data-all]')!;
+    const keptBar = root.querySelector<HTMLElement>('[data-kept-bar]')!;
+
+    const r = rng(7);
+    const gauss = () => (r() + r() + r() + r() - 2) / 0.58;
+    const X = (v: number) => 20 + v * 6;
+    // family: [share, mean pLDDT, spread]
+    const fams: [number, number, number][] = [
+      [0.6, 86, 7],
+      [0.25, 66, 11],
+      [0.15, 44, 12],
+    ];
+    type P = { f: number; s: number; wrong: boolean; c: SVGCircleElement; w?: SVGCircleElement };
+    const pts: P[] = [];
+    const N = 160;
+    // simple beeswarm: bucket by x, stack in y
+    const stacks = new Map<number, number>();
+    for (let i = 0; i < N; i++) {
+      const u = r();
+      const f = u < fams[0][0] ? 0 : u < fams[0][0] + fams[1][0] ? 1 : 2;
+      const s = Math.max(18, Math.min(98, fams[f][1] + gauss() * fams[f][2]));
+      // chance the structure is actually wrong falls with confidence, but never hits zero
+      const pw = 0.03 + 0.85 / (1 + Math.exp((s - 58) / 7));
+      pts.push({ f, s, wrong: r() < pw } as P);
+    }
+    pts.sort((a, b) => a.s - b.s);
+    for (const p of pts) {
+      const b = Math.round(p.s / 2.2);
+      const k = stacks.get(b) ?? 0;
+      stacks.set(b, k + 1);
+      const y = 104 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 12;
+      p.c = svg('circle', { class: `p f${p.f}`, cx: X(p.s), cy: y, r: 4.6 }, g);
+      if (p.wrong) p.w = svg('circle', { class: 'w', cx: X(p.s), cy: y, r: 7.4 }, g);
+    }
+
+    const mix = (list: P[]) => {
+      const n = list.length || 1;
+      return [0, 1, 2].map((f) => (list.filter((p) => p.f === f).length / n) * 100);
+    };
+    const paintBar = (el: HTMLElement, m: number[]) => {
+      if (!el.children.length) el.innerHTML = '<i class="k0"></i><i class="k1"></i><i class="k2"></i>';
+      [...el.children].forEach((c, i) => ((c as HTMLElement).style.width = `${m[i]}%`));
+    };
+    paintBar(allBar, mix(pts));
+
+    const update = () => {
+      const t = Number(cut.value);
+      out.textContent = String(t);
+      const x = X(t);
+      line.setAttribute('x1', String(x));
+      line.setAttribute('x2', String(x));
+      lab.setAttribute('x', String(Math.min(x + 6, 590)));
+      lab.setAttribute('y', '14');
+      drop.setAttribute('width', String(Math.max(0, x - 20)));
+      const kept: P[] = [];
+      for (const p of pts) {
+        const k = p.s >= t;
+        p.c.classList.toggle('out', !k);
+        if (p.w) {
+          p.w.classList.toggle('out', !k);
+          p.w.classList.toggle('kept', k);
+        }
+        if (k) kept.push(p);
+      }
+      keptEl.textContent = `${kept.length}/${pts.length}`;
+      badEl.textContent = String(kept.filter((p) => p.wrong).length);
+      paintBar(keptBar, mix(kept));
+    };
+    cut.addEventListener('input', update);
+    const setTruth = () => root.classList.toggle('truth', truth.checked);
+    truth.addEventListener('change', setTruth);
+    setTruth();
+    update();
+  }
+</script>

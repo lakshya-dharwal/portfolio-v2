@@ -1,0 +1,30 @@
+---
+// A figure taken from the paper itself, credited underneath.
+import Fig from './Fig.astro';
+
+interface Props {
+  n: string;
+  title: string;
+  src: string;
+  alt: string;
+  caption: string;
+  width: number;
+  height: number;
+}
+const { n, title, src, alt, caption, width, height } = Astro.props;
+---
+
+<Fig n={n} title={title} kind="From the paper" caption={caption} flush>
+  <img src={src} alt={alt} width={width} height={height} loading="lazy" decoding="async" class="pimg" />
+</Fig>
+
+<style>
+  .pimg {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: #000;
+  }
+</style>

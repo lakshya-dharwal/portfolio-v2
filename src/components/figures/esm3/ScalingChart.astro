@@ -1,0 +1,247 @@
+---
+// Fig: what you pay (parameters, to scale) next to what you get (fraction of the paper's hard
+// generation tasks solved). Values read off the paper's figure, so approximate.
+import Fig from '../Fig.astro';
+
+const models = [
+  { name: '1.4B', p: 1.4, base: 0.1, tuned: 0.19 },
+  { name: '7B', p: 7, base: 0.19, tuned: 0.375 },
+  { name: '98B', p: 98, base: 0.27, tuned: 0.655 },
+];
+const B = 244; // baseline
+const H = 176; // tallest bar
+const pX = [78, 160, 242];
+const tX = [392, 494, 596];
+const pH = (v: number) => (v / 98) * H;
+const tH = (v: number) => (v / 0.75) * H;
+---
+
+<Fig
+  n="06"
+  title="70× the parameters. How much more biology?"
+  caption="Left: the three ESM3 sizes drawn to scale. Right: the fraction of the paper's hardest generation tasks each one solved, before and after preference tuning. Values are read off the paper's chart, so treat them as approximate. Same tasks, same evaluation: exactly the kind of comparison I'd want for <i>every</i> biological task, alongside what each model costs to train and run."
+>
+  <div class="sc" data-sc data-mode="base">
+    <div class="fx-row sc__ctl">
+      <div class="fx-seg" role="group" aria-label="Which models">
+        <button type="button" data-m="base" aria-pressed="true">Base</button>
+        <button type="button" data-m="tuned" aria-pressed="false">Preference-tuned</button>
+        <button type="button" data-m="both" aria-pressed="false">Both</button>
+      </div>
+    </div>
+
+    <svg viewBox="0 0 640 286" role="img" aria-label="Parameters: 1.4, 7 and 98 billion. Fraction of tasks solved: base 0.10, 0.19, 0.27; preference-tuned 0.19, 0.375, 0.655.">
+      <text x="30" y="20" class="t-mono sc__h">What you pay</text>
+      <text x="30" y="36" class="t-mono t-faint sc__h2">parameters, drawn to scale</text>
+      <text x="350" y="20" class="t-mono sc__h">What you get</text>
+      <text x="350" y="36" class="t-mono t-faint sc__h2">fraction of tasks solved</text>
+
+      {[0, 0.25, 0.5, 0.75].map((v) => (
+        <g>
+          <line x1="350" x2="630" y1={B - tH(v)} y2={B - tH(v)} class="sc__grid"></line>
+          <text x="346" y={B - tH(v) + 3} text-anchor="end" class="t-mono t-faint sc__tick">{v.toFixed(2).replace(/^0/, '')}</text>
+        </g>
+      ))}
+      <line x1="30" x2="290" y1={B} y2={B} class="sc__base"></line>
+      <line x1="350" x2="630" y1={B} y2={B} class="sc__base"></line>
+
+      {models.map((m, i) => (
+        <g class="sc__g" data-g={i}>
+          <rect x={pX[i] - 28} y={B - Math.max(2, pH(m.p))} width="56" height={Math.max(2, pH(m.p))} rx="3" class="sc__bar sc__p" style={`--i:${i}`}></rect>
+          <text x={pX[i]} y={B - pH(m.p) - 8} text-anchor="middle" class="t-mono sc__val">{m.p}B</text>
+          <text x={pX[i]} y={B + 18} text-anchor="middle" class="t-mono t-muted sc__name">{m.name}</text>
+
+          <rect x={tX[i] - 30} y={B - tH(m.base)} width="28" height={tH(m.base)} rx="3" class="sc__bar sc__b" style={`--i:${i}`}></rect>
+          <rect x={tX[i] + 2} y={B - tH(m.tuned)} width="28" height={tH(m.tuned)} rx="3" class="sc__bar sc__t" style={`--i:${i}`}></rect>
+          <text x={tX[i] - 16} y={B - tH(m.base) - 7} text-anchor="middle" class="t-mono sc__val sc__vb">{m.base.toFixed(2).replace(/^0/, '')}</text>
+          <text x={tX[i] + 16} y={B - tH(m.tuned) - 7} text-anchor="middle" class="t-mono sc__val sc__vt">{m.tuned.toFixed(2).replace(/^0/, '')}</text>
+          <text x={tX[i]} y={B + 18} text-anchor="middle" class="t-mono t-muted sc__name">{m.name}</text>
+        </g>
+      ))}
+      <text x="242" y={B - H - 26} text-anchor="middle" class="t-mono t-faint sc__mult">×70</text>
+      <path d={`M${pX[0]} ${B - 10} C ${pX[0]} ${B - H - 20}, ${pX[2] - 60} ${B - H - 22}, ${pX[2] - 32} ${B - H - 22}`} class="sc__arc"></path>
+    </svg>
+
+    <div class="sc__read" aria-live="polite">
+      <div class="sc__num"><b>70×</b><span>more parameters</span></div>
+      <div class="sc__to" aria-hidden="true">→</div>
+      <div class="sc__num sc__num--got"><b data-x>2.7×</b><span data-xl>more tasks solved</span></div>
+      <p class="sc__last" data-last></p>
+    </div>
+  </div>
+</Fig>
+
+<style>
+  .sc__ctl {
+    margin: 0 0 6px;
+  }
+  .sc__h {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    fill: var(--text);
+  }
+  .sc__h2 {
+    font-size: 10px;
+  }
+  .sc__grid {
+    stroke: var(--line);
+    stroke-dasharray: 2 4;
+  }
+  .sc__base {
+    stroke: var(--line-strong);
+  }
+  .sc__tick {
+    font-size: 9.5px;
+  }
+  .sc__val {
+    font-size: 11px;
+    fill: var(--text);
+    transition: opacity 0.35s;
+  }
+  .sc__name {
+    font-size: 11px;
+  }
+  .sc__bar {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    transform: scaleY(0);
+    transition:
+      transform 0.9s var(--ease),
+      opacity 0.35s,
+      filter 0.25s;
+    transition-delay: calc(var(--i) * 0.12s), 0s, 0s;
+  }
+  .sc.in .sc__bar {
+    transform: none;
+  }
+  .sc__p {
+    fill: color-mix(in srgb, var(--text) 22%, transparent);
+  }
+  .sc__b {
+    fill: transparent;
+    stroke: var(--accent);
+    stroke-width: 2;
+  }
+  .sc__t {
+    fill: var(--accent);
+  }
+  .sc[data-mode='base'] .sc__t,
+  .sc[data-mode='base'] .sc__vt,
+  .sc[data-mode='tuned'] .sc__b,
+  .sc[data-mode='tuned'] .sc__vb {
+    opacity: 0.12;
+  }
+  .sc__g {
+    cursor: default;
+  }
+  .sc.hov .sc__g:not(.hot) {
+    opacity: 0.4;
+  }
+  .sc__g {
+    transition: opacity 0.25s;
+  }
+  .sc__mult {
+    font-size: 10.5px;
+  }
+  .sc__arc {
+    fill: none;
+    stroke: var(--faint);
+    stroke-dasharray: 2 4;
+  }
+  .sc__read {
+    display: grid;
+    grid-template-columns: auto auto auto 1fr;
+    align-items: center;
+    gap: 6px 18px;
+    margin-top: 12px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: var(--accent-soft);
+  }
+  .sc__num {
+    display: grid;
+    line-height: 1.1;
+  }
+  .sc__num b {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 34px;
+    letter-spacing: -0.02em;
+  }
+  .sc__num span {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+  .sc__num--got b {
+    color: var(--accent-ink);
+  }
+  .sc__to {
+    font-size: 22px;
+    color: var(--muted);
+  }
+  .sc__last {
+    margin: 0 !important;
+    font-size: 13.5px;
+    color: var(--muted);
+    justify-self: end;
+    max-width: 20em;
+    text-align: right;
+  }
+  @media (max-width: 600px) {
+    .sc__read {
+      grid-template-columns: auto auto 1fr;
+    }
+    .sc__last {
+      grid-column: 1 / -1;
+      justify-self: start;
+      text-align: left;
+    }
+  }
+</style>
+
+<script>
+  import { onView } from '../inview';
+
+  const root = document.querySelector<HTMLElement>('[data-sc]');
+  if (root) {
+    const x = root.querySelector('[data-x]')!;
+    const xl = root.querySelector('[data-xl]')!;
+    const last = root.querySelector('[data-last]')!;
+    const base = [0.1, 0.19, 0.27];
+    const tuned = [0.19, 0.375, 0.655];
+    const f = (n: number) => `${n.toFixed(1)}×`;
+    const d = (a: number, b: number) => `+${(b - a).toFixed(2).replace(/^0/, '')}`;
+    const text = {
+      base: [f(base[2] / base[0]), 'more tasks solved', `Last step, 7B → 98B: 14× the parameters for ${d(base[1], base[2])} in fraction solved.`],
+      tuned: [f(tuned[2] / tuned[0]), 'more tasks solved', `Last step, 7B → 98B: 14× the parameters for ${d(tuned[1], tuned[2])} in fraction solved.`],
+      both: [
+        `${f(base[2] / base[0])} · ${f(tuned[2] / tuned[0])}`,
+        'more tasks solved · base · tuned',
+        `Preference tuning roughly doubled every size (×${(tuned[0] / base[0]).toFixed(1)}, ×${(tuned[1] / base[1]).toFixed(1)}, ×${(tuned[2] / base[2]).toFixed(1)}). The largest model gained the most from it.`,
+      ],
+    } as const;
+
+    const set = (m: keyof typeof text) => {
+      root.dataset.mode = m;
+      root.querySelectorAll<HTMLButtonElement>('[data-m]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+      [x.textContent, xl.textContent, last.textContent] = text[m];
+    };
+    root.querySelectorAll<HTMLButtonElement>('[data-m]').forEach((b) => b.addEventListener('click', () => set(b.dataset.m as keyof typeof text)));
+    set('base');
+
+    root.querySelectorAll<SVGGElement>('.sc__g').forEach((g) => {
+      g.addEventListener('pointerenter', () => {
+        root.classList.add('hov');
+        g.classList.add('hot');
+      });
+      g.addEventListener('pointerleave', () => {
+        root.classList.remove('hov');
+        g.classList.remove('hot');
+      });
+    });
+    onView(root, () => root.classList.add('in'));
+  }
+</script>
