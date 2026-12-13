@@ -1,0 +1,215 @@
+---
+// Frame for a figure inside a post: "Fig. 03 · Interactive", a one-line title, the figure, a caption.
+// Lives inside .prose but is a <figure>, so the Listen player and the contents rail skip it.
+interface Props {
+  n: string;
+  title: string;
+  kind?: string;
+  caption?: string;
+  flush?: boolean; // no inner padding (for photos)
+}
+const { n, title, kind = 'Interactive', caption, flush = false } = Astro.props;
+---
+
+<figure class:list={['fig', 'rv', { 'fig--flush': flush }]}>
+  <div class="fig__head">
+    <span class="fig__n">Fig. {n}</span>
+    <span class="fig__kind">{kind}</span>
+  </div>
+  <div class="fig__title">{title}</div>
+  <div class="fig__body"><slot /></div>
+  {caption && <figcaption class="fig__cap" set:html={caption} />}
+</figure>
+
+<style>
+  .fig {
+    --c-seq: #e0705f;
+    --c-str: #3fa6b4;
+    --c-fun: #9a7cc0;
+    --c-amber: #d39b2a;
+    --c-bad: #e5484d;
+    --glow: #b8f03a;
+    position: relative;
+    margin: 2.6em 0 2.8em;
+    padding: 18px 20px 16px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--card);
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  :global(html:not([data-theme='dark'])) .fig {
+    --glow: #92d41c;
+  }
+  .fig::before {
+    /* lab-notebook corner tick */
+    content: '';
+    position: absolute;
+    left: -1px;
+    top: 22px;
+    width: 2px;
+    height: 18px;
+    background: var(--accent);
+    border-radius: 2px;
+  }
+  .fig__head {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .fig__n {
+    color: var(--accent-ink);
+  }
+  .fig__kind {
+    color: var(--faint);
+  }
+  .fig__title {
+    margin: 6px 0 16px;
+    font-family: var(--serif);
+    font-size: 22px;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+  }
+  .fig__cap {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--line-strong);
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+  .fig__cap :global(b) {
+    color: var(--text);
+    font-weight: 500;
+  }
+  .fig--flush .fig__body :global(img) {
+    width: 100%;
+    border-radius: 10px;
+  }
+
+  /* ── shared controls used by the figures ── */
+  .fig :global(svg) {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .fig :global(.fx-row) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    margin-top: 14px;
+  }
+  .fig :global(.fx-btn) {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    font-size: 13px;
+    color: var(--text);
+    background: var(--bg);
+    transition: border-color 0.2s, color 0.2s, background 0.2s, transform 0.2s var(--ease);
+  }
+  .fig :global(.fx-btn:hover) {
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+  .fig :global(.fx-btn:active) {
+    transform: scale(0.97);
+  }
+  .fig :global(.fx-btn--go) {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #050605;
+    font-weight: 500;
+  }
+  .fig :global(.fx-btn--go:hover) {
+    color: #050605;
+    box-shadow: 0 0 0 5px var(--accent-soft);
+  }
+  .fig :global(.fx-seg) {
+    display: inline-flex;
+    padding: 3px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: var(--bg);
+  }
+  .fig :global(.fx-seg button) {
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    color: var(--muted);
+    transition: color 0.2s, background 0.25s var(--ease);
+  }
+  .fig :global(.fx-seg button:hover) {
+    color: var(--text);
+  }
+  .fig :global(.fx-seg button[aria-pressed='true']) {
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+  }
+  .fig :global(.fx-range) {
+    display: grid;
+    gap: 4px;
+    flex: 1;
+    min-width: 200px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  .fig :global(.fx-range span) {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .fig :global(.fx-range output) {
+    color: var(--accent-ink);
+  }
+  .fig :global(input[type='range']) {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .fig :global(.fx-note) {
+    font-size: 13.5px;
+    color: var(--muted);
+    min-height: 1.6em;
+  }
+  .fig :global(.fx-mono) {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    letter-spacing: 0.04em;
+  }
+  .fig :global(.t-mono) {
+    font-family: var(--mono);
+  }
+  .fig :global(.t-muted) {
+    fill: var(--muted);
+  }
+  .fig :global(.t-faint) {
+    fill: var(--faint);
+  }
+  .fig :global(.t-text) {
+    fill: var(--text);
+  }
+  .fig :global(.t-accent) {
+    fill: var(--accent-ink);
+  }
+  @media (max-width: 560px) {
+    .fig {
+      padding: 14px 14px 12px;
+      margin-left: -6px;
+      margin-right: -6px;
+    }
+    .fig__title {
+      font-size: 19px;
+    }
+  }
+</style>

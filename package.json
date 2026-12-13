@@ -10,6 +10,7 @@
     "audio": ".venv-tts/bin/python scripts/tts/render.py"
   },
   "dependencies": {
+    "@astrojs/mdx": "^4.3.14",
     "@astrojs/vercel": "^8.2.11",
     "astro": "^5.18.2"
   },

@@ -1,0 +1,227 @@
+---
+// Fig: rewind the tape. Same ancestor, random mutation / extinction / branching, and a different
+// set of proteins at the end of every run.
+import Fig from '../Fig.astro';
+---
+
+<Fig
+  n="01"
+  title="Rewind the tape and play it again."
+  caption="A toy simulation. Every run starts from the same ancestral protein, then mutations, environments and selection get rolled at random. Hit replay: the tree, and every protein at the end of it, comes out different. There's no single &ldquo;future protein&rdquo; waiting to be predicted."
+>
+  <div class="evo" data-evo>
+    <svg viewBox="0 0 680 290" role="img" aria-label="A branching evolutionary tree that grows from one ancestor; replaying it gives different surviving proteins each time.">
+      <g class="evo__axis">
+        <line x1="40" y1="268" x2="560" y2="268"></line>
+        <text x="40" y="284" class="t-mono t-faint">ancestor</text>
+        <text x="560" y="284" text-anchor="end" class="t-mono t-faint">time →</text>
+        <text x="576" y="284" class="t-mono t-faint">what's alive</text>
+      </g>
+      <g class="evo__tree"></g>
+    </svg>
+    <div class="fx-row">
+      <button class="fx-btn fx-btn--go" type="button" data-replay>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"></path><path d="M3 4v5h5"></path></svg>
+        Replay evolution
+      </button>
+      <span class="fx-note" data-stat aria-live="polite"></span>
+    </div>
+  </div>
+</Fig>
+
+<style>
+  .evo__axis line {
+    stroke: var(--line-strong);
+    stroke-dasharray: 2 4;
+  }
+  .evo__axis text {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+  }
+  .evo :global(.e) {
+    fill: none;
+    stroke: var(--line-strong);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    transition: stroke-dashoffset 0.5s linear;
+  }
+  .evo :global(.e.live) {
+    stroke: var(--accent);
+    stroke-width: 2;
+  }
+  .evo :global(.e.on) {
+    stroke-dashoffset: 0;
+  }
+  .evo :global(.m),
+  .evo :global(.x),
+  .evo :global(.leaf),
+  .evo :global(.root) {
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .evo :global(.m.on),
+  .evo :global(.x.on),
+  .evo :global(.leaf.on),
+  .evo :global(.root.on) {
+    opacity: 1;
+  }
+  .evo :global(.m) {
+    fill: var(--bg);
+    stroke: var(--accent-ink);
+    stroke-width: 1.4;
+  }
+  .evo :global(.x) {
+    stroke: var(--faint);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+  }
+  .evo :global(.root circle) {
+    fill: var(--accent);
+  }
+  .evo :global(.root .halo) {
+    fill: var(--accent-soft);
+  }
+  .evo :global(.leaf circle) {
+    fill: var(--accent);
+    filter: drop-shadow(0 0 4px var(--accent));
+  }
+  .evo :global(.leaf text) {
+    font-family: var(--mono);
+    font-size: 11px;
+    fill: var(--text);
+    letter-spacing: 0.08em;
+  }
+  .evo [data-replay] svg {
+    width: 14px;
+  }
+</style>
+
+<script>
+  import { onView, rng, svg, reduced } from '../inview';
+
+  const root = document.querySelector<HTMLElement>('[data-evo]');
+  if (root) {
+    const g = root.querySelector<SVGGElement>('.evo__tree')!;
+    const stat = root.querySelector<HTMLElement>('[data-stat]')!;
+    const btn = root.querySelector<HTMLButtonElement>('[data-replay]')!;
+    const AA = 'ACDEFGHIKLMNPQRSTVWY';
+    const T = 10;
+    const X0 = 40;
+    const X1 = 560;
+    const xAt = (t: number) => X0 + (t / T) * (X1 - X0);
+
+    type N = { t: number; kids: N[]; dead: boolean; mut: boolean; y: number; live: boolean };
+
+    function grow(seed: number) {
+      const r = rng(seed);
+      const root: N = { t: 0, kids: [], dead: false, mut: false, y: 0, live: false };
+      let open = [root];
+      for (let t = 1; t <= T; t++) {
+        const next: N[] = [];
+        for (const n of open) {
+          const x = r();
+          const alive = open.length;
+          if (t > 2 && alive > 2 && x < 0.17) {
+            n.dead = true;
+            continue;
+          }
+          const k = x > 0.6 && next.length + (open.length - open.indexOf(n)) < 10 ? 2 : 1;
+          for (let i = 0; i < k; i++) {
+            const c: N = { t, kids: [], dead: false, mut: r() < 0.3, y: 0, live: false };
+            n.kids.push(c);
+            next.push(c);
+          }
+        }
+        open = next;
+      }
+      return { root, survivors: open.length };
+    }
+
+    function layout(root: N) {
+      const leaves: N[] = [];
+      const walk = (n: N) => (n.kids.length ? n.kids.forEach(walk) : leaves.push(n));
+      walk(root);
+      const top = 20;
+      const bot = 250;
+      leaves.forEach((l, i) => (l.y = leaves.length === 1 ? (top + bot) / 2 : top + (i * (bot - top)) / (leaves.length - 1)));
+      const place = (n: N): number => {
+        if (!n.kids.length) {
+          n.live = !n.dead && n.t === T;
+          return n.y;
+        }
+        const ys = n.kids.map(place);
+        n.y = (ys[0] + ys[ys.length - 1]) / 2;
+        n.live = n.kids.some((k) => k.live);
+        return n.y;
+      };
+      place(root);
+      return leaves;
+    }
+
+    let run = 0;
+    let timers: number[] = [];
+
+    function draw() {
+      timers.forEach(clearTimeout);
+      timers = [];
+      g.replaceChildren();
+      run++;
+      let seed = run * 7919 + 13;
+      let tree = grow(seed);
+      while (tree.survivors < 3 || tree.survivors > 9) tree = grow(++seed);
+      const leaves = layout(tree.root);
+      const r = rng(seed * 3);
+      const still = reduced();
+      const step = still ? 0 : 150;
+      const later = (ms: number, fn: () => void) => (still ? fn() : timers.push(window.setTimeout(fn, ms)));
+
+      const rootG = svg('g', { class: 'root' }, g);
+      svg('circle', { class: 'halo', cx: X0, cy: tree.root.y, r: 11 }, rootG);
+      svg('circle', { cx: X0, cy: tree.root.y, r: 5 }, rootG);
+      later(20, () => rootG.classList.add('on'));
+
+      const visit = (n: N) => {
+        for (const c of n.kids) {
+          const x0 = xAt(n.t);
+          const x1 = xAt(c.t);
+          const mx = (x0 + x1) / 2;
+          const p = svg('path', { class: `e${c.live ? ' live' : ''}`, pathLength: 1, d: `M${x0} ${n.y} C${mx} ${n.y} ${mx} ${c.y} ${x1} ${c.y}` }, g);
+          later(60 + n.t * step, () => p.classList.add('on'));
+          if (c.mut && !c.dead && c.t < T) {
+            const m = svg('circle', { class: 'm', cx: x1, cy: c.y, r: 3 }, g);
+            later(60 + c.t * step, () => m.classList.add('on'));
+          }
+          if (c.dead) {
+            const xg = svg('g', { class: 'x' }, g);
+            svg('path', { d: `M${x1 - 3.5} ${c.y - 3.5} l7 7 M${x1 + 3.5} ${c.y - 3.5} l-7 7` }, xg);
+            later(60 + c.t * step + 300, () => xg.classList.add('on'));
+          }
+          visit(c);
+        }
+      };
+      visit(tree.root);
+
+      const alive = leaves.filter((l) => l.live);
+      alive.forEach((l, i) => {
+        const pep = Array.from({ length: 7 }, () => AA[Math.floor(r() * AA.length)]).join('');
+        const lg = svg('g', { class: 'leaf' }, g);
+        svg('circle', { cx: X1, cy: l.y, r: 4.5 }, lg);
+        const t = svg('text', { x: X1 + 14, y: l.y + 4 }, lg);
+        t.textContent = `…${pep}…`;
+        later(60 + T * step + 120 + i * 70, () => lg.classList.add('on'));
+      });
+
+      const extinct = leaves.length - alive.length;
+      stat.textContent = '';
+      later(60 + T * step + 200, () => {
+        stat.textContent =
+          `Run ${run} · ${alive.length} lineages survived, ${extinct} went extinct` + (run > 1 ? ' · same ancestor, different ending' : '');
+      });
+    }
+
+    btn.addEventListener('click', draw);
+    onView(root, draw);
+  }
+</script>

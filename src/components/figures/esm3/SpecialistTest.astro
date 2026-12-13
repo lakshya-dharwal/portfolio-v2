@@ -1,0 +1,221 @@
+---
+// Fig: the experiment from the last section, drawn as a design. Three contestants, two test sets
+// (familiar vs unfamiliar families). No results exist, so the bars show "what each outcome would mean".
+import Fig from '../Fig.astro';
+
+const models = [
+  { name: 'Enzyme specialist', sub: 'small · trained on enzymes only', icon: 'S' },
+  { name: 'Protein language model', sub: 'large · all proteins (ESM3-style)', icon: 'P' },
+  { name: 'General LLM', sub: 'huge · mostly text (GPT, Claude)', icon: 'L' },
+];
+---
+
+<Fig
+  n="10"
+  title="The experiment I'd run next."
+  kind="Thought experiment"
+  caption="Hypothetical outcomes, not results. The design is the point: score every model on enzyme families that look like its training data <i>and</i> on families it has never seen. The gap between the two bars is what separates real generalization from recognizing familiar patterns."
+>
+  <div class="sp" data-sp data-sc="none">
+    <div class="fx-row sp__ctl">
+      <span class="fx-mono sp__if">If…</span>
+      <div class="fx-seg" role="group" aria-label="Pick a possible outcome">
+        <button type="button" data-s="gen" aria-pressed="false">specialization generalizes</button>
+        <button type="button" data-s="mem" aria-pressed="false">it just memorizes</button>
+        <button type="button" data-s="broad" aria-pressed="false">breadth wins</button>
+      </div>
+    </div>
+
+    <div class="sp__rows">
+      <div class="sp__key fx-mono">
+        <span><i class="fam"></i>familiar families</span>
+        <span><i class="unf"></i>never-seen families</span>
+      </div>
+      {models.map((m, i) => (
+        <div class="sp__row" data-row={i}>
+          <span class="sp__ic" aria-hidden="true">{m.icon}</span>
+          <span class="sp__nm">
+            <b>{m.name}</b>
+            <span>{m.sub}</span>
+          </span>
+          <span class="sp__bars">
+            <span class="sp__bar fam"><i></i><em>?</em></span>
+            <span class="sp__bar unf"><i></i><em>?</em></span>
+          </span>
+        </div>
+      ))}
+    </div>
+    <p class="sp__say" data-say aria-live="polite">Pick an outcome above to see what it would tell us.</p>
+  </div>
+</Fig>
+
+<style>
+  .sp__ctl {
+    margin: 0 0 14px;
+  }
+  .sp__if {
+    color: var(--muted);
+  }
+  .sp .fx-seg {
+    flex-wrap: wrap;
+    border-radius: 16px;
+  }
+  .sp__rows {
+    display: grid;
+    gap: 10px;
+  }
+  .sp__key {
+    display: flex;
+    gap: 16px;
+    justify-content: flex-end;
+    color: var(--muted);
+    font-size: 10.5px;
+  }
+  .sp__key span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .sp__key i {
+    width: 14px;
+    height: 8px;
+    border-radius: 2px;
+  }
+  .sp__key .fam,
+  .sp__bar.fam i {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+  }
+  .sp__key .unf,
+  .sp__bar.unf i {
+    background: var(--accent);
+  }
+  .sp__row {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1.25fr);
+    gap: 12px;
+    align-items: center;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg);
+    transition: border-color 0.3s;
+  }
+  .sp__row.best {
+    border-color: var(--accent);
+  }
+  .sp__ic {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--accent-ink);
+    background: var(--accent-soft);
+  }
+  .sp__nm {
+    display: grid;
+    line-height: 1.3;
+    min-width: 0;
+  }
+  .sp__nm b {
+    font-weight: 500;
+    font-size: 14.5px;
+  }
+  .sp__nm span {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+  .sp__bars {
+    display: grid;
+    gap: 5px;
+  }
+  .sp__bar {
+    position: relative;
+    height: 12px;
+    border-radius: 4px;
+    background: repeating-linear-gradient(90deg, var(--line) 0 6px, transparent 6px 10px);
+  }
+  .sp__bar i {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--w, 0%);
+    border-radius: 4px;
+    transition: width 0.7s var(--ease);
+  }
+  .sp__bar em {
+    position: absolute;
+    right: 6px;
+    top: -3px;
+    font-style: normal;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--faint);
+    transition: opacity 0.3s;
+  }
+  .sp:not([data-sc='none']) .sp__bar em {
+    opacity: 0;
+  }
+  .sp__say {
+    margin: 14px 0 0 !important;
+    padding: 12px 14px;
+    border-left: 2px solid var(--accent);
+    background: var(--accent-soft);
+    border-radius: 0 10px 10px 0;
+    font-family: var(--serif);
+    font-size: 17px;
+    line-height: 1.45;
+  }
+  @media (max-width: 560px) {
+    .sp__row {
+      grid-template-columns: 30px 1fr;
+    }
+    .sp__bars {
+      grid-column: 1 / -1;
+    }
+  }
+</style>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-sp]');
+  if (root) {
+    const rows = [...root.querySelectorAll<HTMLElement>('[data-row]')];
+    const say = root.querySelector<HTMLElement>('[data-say]')!;
+    // [familiar, never-seen] per model: specialist, protein LM, general LLM
+    const S: Record<string, { v: [number, number][]; best: number; text: string }> = {
+      gen: {
+        v: [[88, 74], [82, 60], [52, 34]],
+        best: 0,
+        text: 'A small enzyme model holds up on families it never saw. For this job, you don’t need the biggest model, you need the right one.',
+      },
+      mem: {
+        v: [[92, 28], [80, 58], [50, 36]],
+        best: 1,
+        text: 'The specialist aces what it has seen and falls off a cliff on what it hasn’t. It learned familiar patterns, not enzymes.',
+      },
+      broad: {
+        v: [[74, 40], [86, 72], [70, 58]],
+        best: 1,
+        text: 'Broad biological knowledge transfers to families nobody trained on. That would be the case for general biological foundation models.',
+      },
+    };
+    const btns = [...root.querySelectorAll<HTMLButtonElement>('[data-s]')];
+    btns.forEach((b) =>
+      b.addEventListener('click', () => {
+        const s = S[b.dataset.s!];
+        root.dataset.sc = b.dataset.s;
+        btns.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+        rows.forEach((r, i) => {
+          const bars = r.querySelectorAll<HTMLElement>('.sp__bar');
+          bars[0].style.setProperty('--w', `${s.v[i][0]}%`);
+          bars[1].style.setProperty('--w', `${s.v[i][1]}%`);
+          r.classList.toggle('best', i === s.best);
+        });
+        say.textContent = s.text;
+      }),
+    );
+  }
+</script>

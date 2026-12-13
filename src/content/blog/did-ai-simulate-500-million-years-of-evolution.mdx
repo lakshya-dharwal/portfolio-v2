@@ -1,0 +1,181 @@
+---
+title: "Did AI really simulate 500 million years of evolution?"
+date: 2026-12-12
+summary: "My thoughts after reading EvolutionaryScale's ESM3 paper."
+kind: Paper notes
+source:
+  label: "Simulating 500 million years of evolution with a language model · Science"
+  url: https://doi.org/10.1126/science.ads0018
+---
+
+import EvolutionReplay from '../../components/figures/esm3/EvolutionReplay.astro';
+import MaskedTracks from '../../components/figures/esm3/MaskedTracks.astro';
+import ProteinSpace from '../../components/figures/esm3/ProteinSpace.astro';
+import CodeToMolecule from '../../components/figures/esm3/CodeToMolecule.astro';
+import ScalingChart from '../../components/figures/esm3/ScalingChart.astro';
+import ConfidenceFilter from '../../components/figures/esm3/ConfidenceFilter.astro';
+import NoveltyPlate from '../../components/figures/esm3/NoveltyPlate.astro';
+import SpecialistTest from '../../components/figures/esm3/SpecialistTest.astro';
+import PaperImage from '../../components/figures/PaperImage.astro';
+
+When I first read the title of this paper, I had a very simple question.
+
+How do we know what nature would have created 500 million years from now?
+
+Evolution doesn't have a destination. It depends on mutations, environmental conditions, natural selection and countless other variables. Change any of these and you could end up with a completely different protein.
+
+<EvolutionReplay />
+
+So what exactly did ESM3 simulate?
+
+The more I read the paper, the more I realized that the interesting part was not necessarily the 500 million years.
+
+It was something else.
+
+## Learning from evolution without simulating evolution
+
+ESM3 learns from proteins that already exist or are represented in its training data. These proteins are, in many ways, the accumulated products of evolution.
+
+But learning from the products of evolution is different from learning the entire process of evolution.
+
+<MaskedTracks />
+
+The model is not necessarily predicting what nature would create in the future. It is exploring what biology could potentially create.
+
+The distinction is important. The evolutionary distance estimated by the researchers tells us something about how different the generated protein is from known proteins. It doesn't establish that nature would eventually arrive at the same protein.
+
+<ProteinSpace />
+
+To me, exploring possible biological outcomes is interesting enough without having to predict the future of evolution.
+
+## From writing code to creating a molecule
+
+Coming from both software engineering and biomedical engineering, I found myself looking at proteins almost like software.
+
+An amino acid sequence is the code. The folded protein is its physical implementation. Its biological function is the output.
+
+Except, unlike software, the model doesn't control the execution environment.
+
+ESM3 generates a sequence. That sequence can be translated into a DNA design, synthesized and expressed inside a cell. The protein then folds according to its physical and chemical properties.
+
+The cell essentially becomes a biological manufacturing system.
+
+<CodeToMolecule />
+
+This was probably my favorite part of the paper. An AI model generates information digitally, but that information can eventually become a physical molecule with a measurable biological function.
+
+In this case, the generated protein fluoresced.
+
+<PaperImage
+  n="05"
+  title="esmGFP, the protein that came out the other end."
+  src="/writing/esm3/esmgfp.png"
+  alt="Rendering of esmGFP: a green beta-barrel protein with a glowing chromophore at its centre, inside a translucent green surface."
+  width={868}
+  height={492}
+  caption="A rendering of esmGFP: eleven β-strands wrapped into a barrel around the chromophore that makes the light. Image: EvolutionaryScale / Hayes et al., <i>Science</i> (2025)."
+/>
+
+The function itself wasn't new. Fluorescent proteins already exist. What was interesting was that a substantially different sequence could perform that same function.
+
+## Is bigger necessarily better?
+
+Another thing that caught my attention was the difference in model sizes.
+
+ESM3 comes in three configurations: 1.4 billion, 7 billion and 98 billion parameters.
+
+Going from the smallest to the largest represents a 70-fold increase in parameters.
+
+<ScalingChart />
+
+But does the improvement in biological prediction justify the additional computational resources?
+
+I would be particularly interested in comparing the three models on the same biological tasks, under the same evaluation conditions.
+
+At what point do we start experiencing diminishing returns? Could a smaller model provide comparable biological utility for certain tasks at a fraction of the cost?
+
+Parameter count alone doesn't tell us the actual training cost. We also need to consider training data, computational operations, inference costs and the architecture itself.
+
+I don't think the most useful biological model will necessarily be the largest one. It might be the one that understands a particular biological problem well enough to solve it efficiently.
+
+## Can a model inherit another model's mistakes?
+
+Something else I found interesting was the use of computationally predicted protein structures in training.
+
+Using predicted structures allows researchers to build datasets at a scale that would be extremely difficult to achieve experimentally.
+
+But it also introduces another question.
+
+If a model learns from structures predicted by another model, does it also learn some of that model's mistakes?
+
+Filtering predicted structures using confidence scores such as pLDDT helps, but confidence is not the same as experimental correctness.
+
+There is also a potential selection bias. If we preferentially retain proteins that existing models can predict confidently, are we indirectly teaching the next generation of models to understand the parts of biology that previous models already understood well?
+
+<ConfidenceFilter />
+
+I would like to see how these models perform on proteins that existing structure prediction systems struggle with.
+
+## How often does it actually work?
+
+A successful protein generation experiment demonstrates that something is possible.
+
+But it doesn't necessarily tell us how reliably we can repeat it.
+
+<PaperImage
+  n="08"
+  title="The screen where esmGFP was found."
+  src="/writing/esm3/plates.png"
+  alt="Two 96-well plates photographed under light. Some wells glow yellow-green. Well B8 in the first plate is circled and an arrow leads to the second plate, where well C10 is labelled esmGFP."
+  width={894}
+  height={376}
+  caption="Glowing wells are designs that fluoresced. A dim hit in the first plate (B8) seeded a second round of generation, where C10 became esmGFP. Positive controls ringed grey, negative controls red. Image: Hayes et al., <i>Science</i> (2025)."
+/>
+
+I would be interested in understanding the relationship between sequence novelty and experimental success.
+
+As we move further away from known protein sequences, does the probability of generating a functional protein decrease? Does increasing the model size improve that probability?
+
+And how many computationally promising candidates need to be synthesized before we obtain a protein that actually works?
+
+<NoveltyPlate />
+
+These questions become especially important when moving beyond fluorescent proteins to biological functions that are more difficult and expensive to validate.
+
+A low prediction loss or a high computational confidence score doesn't automatically translate into a successful biological experiment.
+
+## Do we need general biological intelligence?
+
+This paper also brought me back to a question I had before reading it.
+
+Would a smaller model trained specifically on enzymes outperform a general protein language model at predicting enzyme function? And how would both compare against general-purpose language models like GPT or Claude?
+
+I would particularly like to test this on unfamiliar protein families rather than sequences closely related to the training data.
+
+<SpecialistTest />
+
+That would help us understand whether specialization improves generalization, or simply makes a model better at recognizing familiar biological patterns.
+
+It would also help us understand whether we need increasingly large biological foundation models for every problem, or whether smaller, specialized models are sufficient for many applications.
+
+## Final thoughts
+
+I started reading this paper because I wanted to understand how an AI model could simulate 500 million years of evolution.
+
+I finished it with a slightly different question.
+
+How much of biology can we learn from the things evolution has already created, and how far beyond those things can we go?
+
+ESM3 demonstrates that we can generate novel protein sequences that perform a desired function in the physical world.
+
+What I want to understand next is how reliably, efficiently and independently of existing biological examples we can do that.
+
+Because generating a protein that works is impressive.
+
+Understanding why it works, and being able to repeat that success consistently, might be even more important.
+
+---
+
+**Paper:** Hayes et al., *Simulating 500 million years of evolution with a language model*, Science (2025).
+
+[https://doi.org/10.1126/science.ads0018](https://doi.org/10.1126/science.ads0018)

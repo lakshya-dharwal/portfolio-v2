@@ -1,0 +1,259 @@
+---
+// Fig: run a 96-well screen. Slide how far the designs are from known proteins, synthesize a plate,
+// see how many glow. The success curve is an assumption, drawn as one, because it's the open question.
+import Fig from '../Fig.astro';
+
+const rows = 'ABCDEFGH'.split('');
+const cols = Array.from({ length: 12 }, (_, i) => i + 1);
+const pos = new Set(['A1', 'A2', 'A3', 'A4', 'A5', 'A6']);
+const neg = new Set(['H11', 'H12']);
+---
+
+<Fig
+  n="09"
+  title="How many wells until one glows?"
+  caption="A toy screen laid out like the paper's: positive controls in A1–A6, negative controls in H11–H12, and 88 designs. The curve on the right is an <b>assumption</b> (success drops as designs get more novel), not a measurement. Measuring the real curve, and how it shifts with model size, is the experiment I'd want to see."
+>
+  <div class="np" data-np>
+    <div class="np__grid">
+      <div class="np__plate" role="img" aria-label="96-well plate; glowing wells are designs that fluoresced.">
+        <div class="np__cols" aria-hidden="true"><span></span>{cols.map((c) => <span>{c}</span>)}</div>
+        {rows.map((r) => (
+          <div class="np__row" aria-hidden="true">
+            <span class="np__rl">{r}</span>
+            {cols.map((c) => {
+              const id = `${r}${c}`;
+              const kind = pos.has(id) ? 'pos' : neg.has(id) ? 'neg' : 'des';
+              return <span class={`well ${kind}`} data-id={id}></span>;
+            })}
+          </div>
+        ))}
+      </div>
+
+      <div class="np__side">
+        <svg viewBox="0 0 220 130" class="np__curve" aria-hidden="true">
+          <line x1="24" y1="104" x2="212" y2="104" class="np__ax"></line>
+          <line x1="24" y1="8" x2="24" y2="104" class="np__ax"></line>
+          <path class="np__line" data-curve></path>
+          <line class="np__mk" data-mk x1="0" x2="0" y1="8" y2="104"></line>
+          <circle class="np__dot" data-dot r="4"></circle>
+          <text x="20" y="12" text-anchor="end" class="t-mono t-faint np__t">60%</text>
+          <text x="20" y="106" text-anchor="end" class="t-mono t-faint np__t">0</text>
+          <text x="24" y="118" class="t-mono t-faint np__t">95%</text>
+          <text x="212" y="118" text-anchor="end" class="t-mono t-faint np__t">40%</text>
+          <text x="118" y="128" text-anchor="middle" class="t-mono t-faint np__t">similarity to nearest known protein</text>
+          <text x="30" y="20" class="t-mono np__assume">assumed hit rate</text>
+        </svg>
+        <div class="np__stats">
+          <div><b data-hits>–</b><span>glowing this plate</span></div>
+          <div><b data-first>–</b><span>designs until first hit</span></div>
+          <div><b data-total>0</b><span>synthesized so far</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="fx-row">
+      <label class="fx-range">
+        <span>Design similarity to the nearest known protein <output data-sim-out>60%</output></span>
+        <input type="range" min="40" max="95" step="1" value="60" data-sim aria-label="Similarity to nearest known protein" />
+      </label>
+      <button class="fx-btn fx-btn--go" type="button" data-run>Synthesize a plate</button>
+    </div>
+  </div>
+</Fig>
+
+<style>
+  .np__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 22px;
+    align-items: center;
+  }
+  @media (max-width: 620px) {
+    .np__grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .np__plate {
+    display: grid;
+    gap: 4px;
+    padding: 12px 14px 14px 8px;
+    border-radius: 14px;
+    background: #0c0d0b;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.6);
+  }
+  .np__cols,
+  .np__row {
+    display: grid;
+    grid-template-columns: 14px repeat(12, 1fr);
+    gap: 4px;
+    align-items: center;
+  }
+  .np__cols span,
+  .np__rl {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: rgba(255, 255, 255, 0.45);
+    text-align: center;
+  }
+  .well {
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, #3a2a12, #1d1408 70%);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.8);
+    transition:
+      background 0.5s,
+      box-shadow 0.5s;
+  }
+  .well.pos {
+    outline: 1.5px solid rgba(220, 220, 220, 0.65);
+    outline-offset: 1px;
+  }
+  .well.neg {
+    outline: 1.5px solid #e5484d;
+    outline-offset: 1px;
+  }
+  .well.lit,
+  .well.pos {
+    background: radial-gradient(circle at 45% 40%, #f4ffb0, #c6f03a 45%, #6f9a14 100%);
+    box-shadow:
+      0 0 10px rgba(198, 240, 58, 0.75),
+      inset 0 0 3px rgba(255, 255, 255, 0.6);
+  }
+  .well.first {
+    outline: 1.5px solid #fff;
+    outline-offset: 1px;
+  }
+  .well.blank {
+    background: radial-gradient(circle at 40% 35%, #2a2118, #15110c 70%);
+  }
+  .np__curve {
+    width: 100%;
+  }
+  .np__ax {
+    stroke: var(--line-strong);
+  }
+  .np__line {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2;
+    stroke-dasharray: 4 4;
+  }
+  .np__mk {
+    stroke: var(--line-strong);
+    stroke-dasharray: 2 3;
+  }
+  .np__dot {
+    fill: var(--accent);
+    stroke: var(--bg);
+    stroke-width: 2;
+  }
+  .np__t {
+    font-size: 8.5px;
+  }
+  .np__assume {
+    font-size: 9px;
+    fill: var(--accent-ink);
+  }
+  .np__stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .np__stats div {
+    display: grid;
+    line-height: 1.15;
+  }
+  .np__stats b {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 28px;
+  }
+  .np__stats span {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+</style>
+
+<script>
+  import { onView, reduced } from '../inview';
+
+  const root = document.querySelector<HTMLElement>('[data-np]');
+  if (root) {
+    const sim = root.querySelector<HTMLInputElement>('[data-sim]')!;
+    const simOut = root.querySelector('[data-sim-out]')!;
+    const run = root.querySelector<HTMLButtonElement>('[data-run]')!;
+    const designs = [...root.querySelectorAll<HTMLElement>('.well.des')];
+    const negs = [...root.querySelectorAll<HTMLElement>('.well.neg')];
+    const hitsEl = root.querySelector('[data-hits]')!;
+    const firstEl = root.querySelector('[data-first]')!;
+    const totalEl = root.querySelector('[data-total]')!;
+    const curve = root.querySelector<SVGPathElement>('[data-curve]')!;
+    const mk = root.querySelector<SVGLineElement>('[data-mk]')!;
+    const dot = root.querySelector<SVGCircleElement>('[data-dot]')!;
+
+    // assumed: hit rate falls off as designs move away from anything known
+    const p = (id: number) => 0.6 / (1 + Math.exp(-(id - 70) / 7));
+    const cx = (id: number) => 24 + ((95 - id) / 55) * 188;
+    const cy = (v: number) => 104 - (v / 0.6) * 96;
+    let d = '';
+    for (let id = 95; id >= 40; id--) d += `${d ? 'L' : 'M'}${cx(id).toFixed(1)} ${cy(p(id)).toFixed(1)} `;
+    curve.setAttribute('d', d);
+
+    let total = 0;
+    let timers: number[] = [];
+    const place = () => {
+      const id = Number(sim.value);
+      simOut.textContent = `${id}%`;
+      const x = cx(id);
+      mk.setAttribute('x1', String(x));
+      mk.setAttribute('x2', String(x));
+      dot.setAttribute('cx', String(x));
+      dot.setAttribute('cy', String(cy(p(id))));
+    };
+    sim.addEventListener('input', place);
+    place();
+
+    function plate() {
+      timers.forEach(clearTimeout);
+      timers = [];
+      const rate = p(Number(sim.value));
+      const order = designs.map((w, i) => ({ w, i, k: Math.random() })).sort((a, b) => a.k - b.k);
+      designs.forEach((w) => w.classList.remove('lit', 'first', 'blank'));
+      negs.forEach((w) => w.classList.add('blank'));
+      let hits = 0;
+      let first = -1;
+      const res = designs.map(() => Math.random() < rate);
+      res.forEach((h, i) => {
+        if (h) {
+          hits++;
+          if (first < 0) first = i;
+        }
+      });
+      total += designs.length;
+      hitsEl.textContent = '…';
+      firstEl.textContent = '…';
+      const fast = reduced();
+      order.forEach(({ w, i }, k) => {
+        const go = () => {
+          if (res[i]) w.classList.add('lit');
+          else w.classList.add('blank');
+        };
+        fast ? go() : timers.push(window.setTimeout(go, 200 + k * 14));
+      });
+      const done = () => {
+        hitsEl.textContent = `${hits}/${designs.length}`;
+        firstEl.textContent = first < 0 ? 'none' : String(first + 1);
+        if (first >= 0) designs[first].classList.add('first');
+        totalEl.textContent = String(total);
+      };
+      fast ? done() : timers.push(window.setTimeout(done, 300 + designs.length * 14));
+    }
+    run.addEventListener('click', plate);
+    onView(root, plate);
+  }
+</script>
