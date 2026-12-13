@@ -11,8 +11,7 @@ export default defineConfig({
   redirects: { '/blog': '/writing', '/blog/[...slug]': '/writing/[...slug]' },
   markdown: {
     shikiConfig: {
-      themes: { light: 'github-light', dark: 'vitesse-dark' },
-      defaultColor: 'light',
+      theme: 'vitesse-dark',
     },
   },
 });

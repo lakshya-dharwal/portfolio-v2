@@ -36,14 +36,15 @@ export const resume = {
   ],
 };
 
-// The heartbeat monitor on the home page: one beat per place, in this order.
-// lat/lon show in the monitor's corner readout. Keep each note to one short line.
+// Fig. 1 on the home page: the route lights up stop by stop, in this order.
+// `when` is the short label under each stop; keep each note to one short line.
+// `bow` bends the hop into that stop (north when positive, south when negative) so long hops don't overlap.
 export const places = [
-  { city: 'Jaipur', code: 'JAI', lat: 26.91, lon: 75.79, what: 'Jaipur Foot', note: 'Prosthetic sockets, refined with patients in the field.' },
-  { city: 'Tempe', code: 'PHX', lat: 33.43, lon: -111.94, what: 'Arizona State University', note: 'Biomedical engineering degree, and the NASA ultrasound capstone.' },
-  { city: 'San Francisco', code: 'SFO', lat: 37.77, lon: -122.42, what: 'PSView', note: 'AI engineering at PSView.' },
-  { city: 'Bangalore', code: 'BLR', lat: 12.97, lon: 77.59, what: 'Medtronic LABS', note: 'Building AI for community health at Medtronic LABS.' },
-  { city: 'New York', code: 'NYC', lat: 40.71, lon: -74.01, what: 'Now', note: 'Where I am now.' },
+  { city: 'Jaipur', when: '2024', lat: 26.91, lon: 75.79, what: 'Jaipur Foot', note: 'Prosthetic sockets, refined with patients in the field.' },
+  { city: 'Tempe', when: '2025', lat: 33.43, lon: -111.94, bow: 0.12, what: 'Arizona State University', note: 'Biomedical engineering degree, and the NASA ultrasound capstone.' },
+  { city: 'San Francisco', when: '2026', lat: 37.77, lon: -122.42, what: 'PSView', note: 'AI engineering at PSView.' },
+  { city: 'Bangalore', when: '2026', lat: 12.97, lon: 77.59, bow: 0.3, what: 'Medtronic LABS', note: 'Building AI for community health at Medtronic LABS.' },
+  { city: 'New York', when: 'Now', lat: 40.71, lon: -74.01, bow: -0.2, what: 'Home base', note: 'Where I am now.' },
 ];
 
 export type Job = {

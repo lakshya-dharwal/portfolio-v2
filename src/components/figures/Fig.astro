@@ -38,9 +38,6 @@ const { n, title, kind = 'Interactive', caption, flush = false } = Astro.props;
     font-size: 15px;
     line-height: 1.55;
   }
-  :global(html:not([data-theme='dark'])) .fig {
-    --glow: #92d41c;
-  }
   .fig::before {
     /* lab-notebook corner tick */
     content: '';

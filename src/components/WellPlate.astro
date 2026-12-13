@@ -1,6 +1,7 @@
 ---
-// A 96-well plate where each well is one day of GitHub activity (last 96 days).
-// Filled at build time from the public contribution calendar, so it refreshes on every deploy.
+// Fig. 2: a 96-well plate where each well is one day of GitHub activity (the last 96 days).
+// Read like text: left to right, twelve days a row, today ringed at the end. Each row is labelled
+// with the date it starts. Filled at build time from the public contribution calendar.
 import { profile } from '../data/site';
 import { getContributions } from '../lib/github';
 
@@ -9,19 +10,19 @@ const { days, ok } = await getContributions(user, 96);
 const count = (l: string) => Number(l.match(/^(\d+)/)?.[1] ?? 0);
 const total = days.reduce((n, d) => n + count(d.label), 0);
 const active = days.filter((d) => d.level > 0).length;
-const rows = 'ABCDEFGH'.split('');
-const cols = Array.from({ length: 12 }, (_, i) => i);
+const PER = 12;
+const rows = Array.from({ length: Math.ceil(days.length / PER) }, (_, r) => days.slice(r * PER, r * PER + PER));
 const fmt = (iso: string) =>
   new Date(iso + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const span = `${fmt(days[0].date)} – ${fmt(days[days.length - 1].date)}`;
 ---
 
-<div class="plate-c rv">
+<figure class="plate-c rv">
   <div class="plate">
     <div class="plate__side">
-      <p class="eyebrow">Plate 01 · 96 wells</p>
+      <p class="plate__head"><span class="plate__n">Fig. 02</span><span>Shipping log</span></p>
       <p class="plate__title serif">The last 96 days, one well each.</p>
-      <p class="plate__hint">One well per day on GitHub. Greener means more shipped.</p>
+      <p class="plate__hint">Read it like a page: left to right, twelve days a row, today ringed at the end. Greener means more shipped on GitHub.</p>
       {ok && (
         <p class="plate__stats">
           <span><b>{total}</b> contributions</span>
@@ -32,16 +33,17 @@ const span = `${fmt(days[0].date)} – ${fmt(days[days.length - 1].date)}`;
 
     <div class="plate__wrap">
       <div class="plate__body" role="img" aria-label={`GitHub activity, ${span}: ${total} contributions over ${active} days`}>
-        <div class="plate__cols" aria-hidden="true">
-          <span></span>{cols.map((c) => <span>{c + 1}</span>)}
-        </div>
-        {rows.map((r, ri) => (
+        {rows.map((row, r) => (
           <div class="plate__row" aria-hidden="true">
-            <span class="plate__rl">{r}</span>
-            {cols.map((c) => {
-              const d = days[c * 8 + ri];
-              return <span class="well" data-l={d?.level ?? 0} title={d ? d.label || fmt(d.date) : ''}></span>;
-            })}
+            <span class="plate__rl">{fmt(row[0].date)}</span>
+            {row.map((d, c) => (
+              <span
+                class:list={['well', { today: r * PER + c === days.length - 1 }]}
+                style={`--i:${r * PER + c}`}
+                data-l={d.level}
+                title={d.label || fmt(d.date)}
+              ></span>
+            ))}
           </div>
         ))}
       </div>
@@ -51,41 +53,50 @@ const span = `${fmt(days[0].date)} – ${fmt(days[days.length - 1].date)}`;
       </p>
     </div>
   </div>
-</div>
+</figure>
 
 <style>
   .plate-c {
     container-type: inline-size;
+    margin: 0;
   }
   .plate {
     display: grid;
-    gap: 14px;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    background: var(--card);
-    padding: 18px;
+    gap: 18px;
   }
-  /* wide (below the main column): text left, plate right */
-  @container (min-width: 560px) {
+  /* wide: text left, plate right */
+  @container (min-width: 600px) {
     .plate {
-      grid-template-columns: 1fr minmax(0, 330px);
-      gap: 32px;
+      grid-template-columns: 1fr minmax(0, 360px);
+      gap: 40px;
       align-items: center;
-      padding: 24px;
     }
   }
   .plate__side {
     display: grid;
     gap: 8px;
   }
-  .plate__title {
+  .plate__head {
+    display: flex;
+    gap: 12px;
     margin: 0;
-    font-size: 20px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .plate__n {
+    color: var(--accent-ink);
+  }
+  .plate__title {
+    margin: 2px 0 0;
+    font-size: 22px;
     line-height: 1.2;
   }
   .plate__hint {
     margin: 0;
-    font-size: 13.5px;
+    font-size: 14px;
     line-height: 1.55;
     color: var(--muted);
   }
@@ -104,39 +115,40 @@ const span = `${fmt(days[0].date)} – ${fmt(days[days.length - 1].date)}`;
   }
   .plate__body {
     display: grid;
-    gap: 3px;
+    gap: 4px;
   }
-  .plate__cols,
   .plate__row {
     display: grid;
-    grid-template-columns: 11px repeat(12, 1fr);
-    gap: 3px;
+    grid-template-columns: 42px repeat(12, 1fr);
+    gap: 4px;
     align-items: center;
   }
-  .plate__cols span,
   .plate__rl {
     font-family: var(--mono);
-    font-size: 8.5px;
+    font-size: 10px;
     color: var(--faint);
-    text-align: center;
+    white-space: nowrap;
   }
   .well,
   .plate__scale i {
     aspect-ratio: 1;
     border-radius: 50%;
     border: 1px solid var(--line-strong);
+  }
+  .well {
+    position: relative;
     transition: transform 0.25s var(--ease), box-shadow 0.25s;
   }
   [data-l='1'] {
-    background: color-mix(in srgb, var(--accent) 25%, transparent);
-    border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+    border-color: color-mix(in srgb, var(--accent) 30%, transparent);
   }
   [data-l='2'] {
-    background: color-mix(in srgb, var(--accent) 50%, transparent);
-    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+    background: color-mix(in srgb, var(--accent) 45%, transparent);
+    border-color: color-mix(in srgb, var(--accent) 50%, transparent);
   }
   [data-l='3'] {
-    background: color-mix(in srgb, var(--accent) 78%, transparent);
+    background: color-mix(in srgb, var(--accent) 72%, transparent);
     border-color: var(--accent);
   }
   [data-l='4'] {
@@ -148,12 +160,39 @@ const span = `${fmt(days[0].date)} – ${fmt(days[days.length - 1].date)}`;
     transform: scale(1.35);
     box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--accent);
   }
+  .today::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    border: 1px solid var(--accent);
+    animation: today 2.4s ease-out infinite;
+  }
+  @keyframes today {
+    0% { transform: scale(0.85); opacity: 1; }
+    100% { transform: scale(1.5); opacity: 0; }
+  }
+
+  /* the plate reader: wells fill in reading order when the figure scrolls in */
+  .well {
+    opacity: 0;
+    scale: 0.5;
+  }
+  .plate-c.in .well {
+    animation: fill 0.5s var(--ease) both;
+    animation-delay: calc(var(--i) * 10ms + 150ms);
+  }
+  @keyframes fill {
+    from { opacity: 0; scale: 0.5; }
+    to { opacity: 1; scale: 1; }
+  }
+
   .plate__legend {
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 10px;
-    margin: 12px 0 0;
+    margin: 12px 0 0 46px;
     font-family: var(--mono);
     font-size: 10px;
     color: var(--faint);
