@@ -19,7 +19,7 @@ npm run build
 | Pages: home, `/writing`, `/stuff` | `src/pages/` |
 | Post page extras: contents rail, listen player, comments | `src/components/Toc.astro`, `Listen.astro`, `Comments.astro` |
 | Theme colours and layout | `src/styles/global.css` |
-| Globe land dots (regenerate with `npm run dots`) | `scripts/make-globe-dots.mjs` → `src/data/globe-dots.json` |
+| World plate grid for Fig. 1 (regenerate with `npm run plate`) | `scripts/make-plate-map.mjs` → `src/data/plate-map.json` |
 
 The GitHub activity plate reads the public contribution calendar at build time, so it refreshes on every deploy.
 

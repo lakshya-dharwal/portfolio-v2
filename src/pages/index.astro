@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import WellPlate from '../components/WellPlate.astro';
-import Globe from '../components/Globe.astro';
+import WorldPlate from '../components/WorldPlate.astro';
 import WorkFolder from '../components/WorkFolder.astro';
 import ProjectCards from '../components/ProjectCards.astro';
 import OpenSource from '../components/OpenSource.astro';
@@ -20,6 +20,9 @@ const { links } = profile;
     <p class="now rv">
       {profile.role}. Building at {profile.now.map((n, i) => (<><a class="hl" href={n.url} target="_blank" rel="noopener">{n.name}</a>{i < profile.now.length - 2 ? ', ' : i === profile.now.length - 2 ? ' and ' : '.'}</>))}
     </p>
+
+    <div class="fig1"><WorldPlate /></div>
+
     <hr class="rule" />
 
     <p class="about rv">{profile.about}</p>
@@ -73,6 +76,7 @@ const { links } = profile;
       <a class="sec__aside" href={links.github} target="_blank" rel="noopener">Take a look inside ↗</a>
     </div>
     <OpenSource />
+    <div class="fig2"><WellPlate /></div>
   </section>
 
   <section class="sec">
@@ -82,18 +86,16 @@ const { links } = profile;
     </div>
     <ProjectCards />
   </section>
-  <div slot="aside" class="side-stack">
-    <Globe />
-    <WellPlate />
-  </div>
 </Base>
 
 <style>
-  .side-stack {
-    display: grid;
-    gap: 14px;
-    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
-    align-items: start;
+  .fig1 {
+    margin-top: 48px;
+  }
+  .fig2 {
+    margin-top: 48px;
+    padding-top: 36px;
+    border-top: 1px dashed var(--line-strong);
   }
 
   .intro {

@@ -6,34 +6,12 @@
   --mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
   --sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
-  --side: 232px;
-  --side-closed: 72px;
   --main: 760px;
   --aside-w: 290px;
   --gutter: 20px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* light: Ben 10 jacket. Warm off-white, grass green */
-  --bg: #f1efe6;
-  --card: rgba(255, 253, 246, 0.55);
-  --card-hover: rgba(255, 253, 246, 0.85);
-  --glass: rgba(255, 253, 246, 0.42);
-  --glass-edge: rgba(255, 255, 255, 0.75);
-  --text: #1c1e19;
-  --muted: #5d6258;
-  --faint: #9a9d92;
-  --line: rgba(28, 30, 25, 0.1);
-  --line-strong: rgba(28, 30, 25, 0.18);
-  --accent: #3fb52f;
-  --accent-ink: #24801b;
-  --accent-soft: rgba(63, 181, 47, 0.14);
-  --blob: rgba(63, 181, 47, 0.32);
-  --glow-a: rgba(63, 181, 47, 0.1);
-  --glow-b: rgba(63, 181, 47, 0.05);
-  color-scheme: light;
-}
-
-:root[data-theme='dark'] {
+  /* dark only. Omnitrix green */
   --bg: #070807;
   --card: rgba(255, 255, 255, 0.025);
   --card-hover: rgba(255, 255, 255, 0.05);
@@ -44,7 +22,6 @@
   --faint: #5a6059;
   --line: rgba(236, 238, 234, 0.08);
   --line-strong: rgba(236, 238, 234, 0.16);
-  /* Omnitrix green */
   --accent: #39ff14;
   --accent-ink: #6dff4d;
   --accent-soft: rgba(57, 255, 20, 0.1);
@@ -67,6 +44,7 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
+  padding-bottom: 72px; /* room for the dock */
   background-color: var(--bg);
   background-image:
     radial-gradient(60rem 36rem at 50% -8rem, var(--glow-a), transparent 70%),
@@ -102,10 +80,6 @@ button {
   outline: 1.5px solid var(--accent);
   outline-offset: 3px;
   border-radius: 3px;
-}
-
-html[data-side='closed'] {
-  --side: var(--side-closed);
 }
 
 /* soft blurred blobs behind everything, so the glass cards have something to bend */
@@ -179,14 +153,12 @@ html[data-side='closed'] {
   opacity: 1;
 }
 
-/* ── page layout: sidebar | main | aside ─────────── */
+/* ── page layout: main | aside (post contents rail) ─ */
 .page {
-  margin-left: var(--side);
-  transition: margin-left 0.4s var(--ease);
   padding: 0 clamp(32px, 5vw, 88px);
   display: grid;
   grid-template-columns: minmax(0, var(--main));
-  grid-template-areas: 'main' 'aside' 'foot';
+  grid-template-areas: 'head' 'main' 'aside' 'foot';
   justify-content: center;
   column-gap: clamp(40px, 4vw, 64px);
 }
@@ -207,7 +179,7 @@ html[data-side='closed'] {
 @media (min-width: 1240px) {
   .page--aside {
     grid-template-columns: minmax(0, var(--main)) var(--aside-w);
-    grid-template-areas: 'main aside' 'foot aside';
+    grid-template-areas: 'head head' 'main aside' 'foot aside';
   }
   .aside {
     margin-top: 0;
@@ -223,7 +195,6 @@ html[data-side='closed'] {
 }
 @media (max-width: 900px) {
   .page {
-    margin-left: 0;
     padding: 0 var(--gutter);
   }
   .main {
@@ -350,12 +321,6 @@ a.leader:hover .leader__fill {
   }
 }
 
-/* code blocks follow the theme toggle */
-:root[data-theme='dark'] .astro-code,
-:root[data-theme='dark'] .astro-code span {
-  color: var(--shiki-dark) !important;
-  background-color: transparent !important;
-}
 .astro-code {
   background-color: var(--card) !important;
 }
