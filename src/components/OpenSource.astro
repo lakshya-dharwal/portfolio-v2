@@ -2,11 +2,11 @@
 import { openSource } from '../data/site';
 ---
 
-    <ul class="list rv">
+    <ul class="oss rv">
       {openSource.map((r) => (
         <li>
-          <a class="leader" href={`https://github.com/${r.repo}`} target="_blank" rel="noopener">
-            <span class="leader__main repo">{r.repo}</span>
+          <a class="leader" href={`https://github.com/${r.repo}`} target="_blank" rel="noopener" title={r.repo}>
+            <span class="leader__main repo">{r.repo.split('/').pop()}</span>
             <span class="leader__fill"></span>
             <span class="leader__meta">{r.lang}</span>
           </a>
@@ -15,10 +15,22 @@ import { openSource } from '../data/site';
     </ul>
 
 <style>
-  .list {
+  /* two columns of short repo names; one column on phones */
+  .oss {
     list-style: none;
     margin: 0;
     padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 40px;
+  }
+  .oss .leader {
+    padding: 7px 0;
+  }
+  @media (max-width: 600px) {
+    .oss {
+      grid-template-columns: 1fr;
+    }
   }
   .repo {
     font-family: var(--mono);

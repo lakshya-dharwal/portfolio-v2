@@ -1,8 +1,10 @@
 ---
+// `compact`: a tighter two-column grid for the home page; /stuff shows the full cards.
 import { projects } from '../data/site';
+const { compact = false } = Astro.props as { compact?: boolean };
 ---
 
-    <div class="cards">
+    <div class:list={['cards', { 'cards--compact': compact }]}>
       {projects.map((p) => (
         <details class="card glass rv" name="proj">
           <summary class="card__sum">
@@ -178,7 +180,45 @@ import { projects } from '../data/site';
     color: var(--text);
   }
 
+  /* compact (home): two columns, smaller tiles, less padding */
+  .cards--compact {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 10px;
+  }
+  .cards--compact .card__sum {
+    gap: 12px;
+    padding: 12px 14px;
+  }
+  .cards--compact .tile {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    font-size: 12px;
+  }
+  .cards--compact .card__name {
+    font-size: 17px;
+  }
+  .cards--compact .card__line {
+    font-size: 13px;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .cards--compact .card__more {
+    padding: 0 14px 14px 62px;
+    font-size: 14px;
+  }
+
   @media (max-width: 600px) {
+    .cards--compact {
+      grid-template-columns: 1fr;
+    }
+    .cards--compact .card__more {
+      padding: 0 14px 14px;
+    }
     .card__sum {
       gap: 14px;
       padding: 14px;

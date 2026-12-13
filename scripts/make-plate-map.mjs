@@ -32,7 +32,7 @@ const isLand = (lon, lat) => {
 const cols = 96;
 const lon0 = -168, lon1 = lon0 + 360;
 const step = (lon1 - lon0) / cols;
-const lat0 = 76, lat1 = -50;
+const lat0 = 72, lat1 = -44;
 const rows = Math.round((lat0 - lat1) / step);
 
 let bits = '';
