@@ -2,7 +2,9 @@
 // Two quiet pieces of chrome, no sidebar:
 //  - a top line: the LD mark on the left, local time and the four links on the right
 //  - a floating dock at the bottom: the pages, plus the live visitor count
-// The counts stay hidden until /api/visit answers, so the dock never shows a made-up number.
+// The counts stay invisible until /api/visit answers, so the dock never shows a made-up number.
+// Their space is reserved from the first frame (and the last answer is reused from localStorage),
+// so the dock keeps one width and never jumps sideways while a page loads.
 import { profile } from '../data/site';
 const { active } = Astro.props as { active: 'home' | 'writing' | 'stuff' | 'guestbook' };
 const { links } = profile;
@@ -44,12 +46,27 @@ const pages = [
       <a href={p.href} class:list={[{ on: active === p.k }]} aria-current={active === p.k ? 'page' : undefined}>{p.label}</a>
     ))}
   </div>
-  <span class="dock__counts" hidden aria-live="off">
+  <span class="dock__counts" data-state="wait" aria-live="off">
     <span class="dock__sep" aria-hidden="true"></span>
     <span class="dock__dot" aria-hidden="true"></span>
-    <span class="dock__live" hidden><b class="dock__n">1</b><span class="dock__w"> here</span><i aria-hidden="true">·</i></span>
-    <span><b class="dock__t">0</b><span class="dock__w dock__tw"> visitors</span></span>
+    <span class="dock__live"><b class="dock__n">1</b><span class="dock__w"> here</span><i aria-hidden="true">·</i></span>
+    <span><b class="dock__t">00</b><span class="dock__w dock__tw"> visitors</span></span>
   </span>
+  <script is:inline>
+    // before first paint: fill the counts from the last visit so the width is right immediately
+    (function () {
+      var box = document.currentScript.previousElementSibling;
+      try {
+        var c = JSON.parse(localStorage.getItem('dockc') || 'null');
+        if (!c) return;
+        if (c.live === null) box.querySelector('.dock__live').hidden = true;
+        else box.querySelector('.dock__n').textContent = String(c.live);
+        box.querySelector('.dock__t').textContent = Number(c.total).toLocaleString('en-US');
+        box.querySelector('.dock__tw').textContent = c.total === 1 ? ' visitor' : ' visitors';
+        box.dataset.state = 'ok';
+      } catch (e) {}
+    })();
+  </script>
 </nav>
 
 <style>
@@ -129,7 +146,6 @@ const pages = [
     box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.7);
     font-size: 13.5px;
     white-space: nowrap;
-    animation: rise 0.6s var(--ease) both;
   }
   .dock__pages {
     display: flex;
@@ -157,6 +173,13 @@ const pages = [
     font-size: 12px;
     color: var(--muted);
     font-variant-numeric: tabular-nums;
+    transition: opacity 0.3s;
+  }
+  .dock__counts[data-state='wait'] {
+    opacity: 0;
+  }
+  .dock__counts[data-state='off'] {
+    display: none;
   }
   .dock [hidden] {
     display: none !important;
@@ -183,9 +206,6 @@ const pages = [
     font-style: normal;
     margin: 0 0 0 7px;
     color: var(--faint);
-  }
-  @keyframes rise {
-    from { opacity: 0; transform: translate(-50%, 10px); }
   }
   @keyframes breathe {
     50% { opacity: 0.35; }
@@ -261,7 +281,11 @@ const pages = [
         body: JSON.stringify({ id, first }),
       });
       if (r.status === 204) {
-        done = true; // counter not configured
+        done = true; // counter not configured: drop the reserved space
+        box.dataset.state = 'off';
+        try {
+          localStorage.removeItem('dockc');
+        } catch {}
         return clearInterval(timer);
       }
       if (!r.ok) return;
@@ -283,7 +307,10 @@ const pages = [
       tEl.textContent = Number(total).toLocaleString('en-US');
       tWord.textContent = Number(total) === 1 ? ' visitor' : ' visitors';
       box.title = hasLive ? `${Math.max(1, live!)} here now, ${total} visitors` : `${total} visitors`;
-      box.hidden = false;
+      box.dataset.state = 'ok';
+      try {
+        localStorage.setItem('dockc', JSON.stringify({ live: hasLive ? Math.max(1, live!) : null, total: Number(total) }));
+      } catch {}
     } catch {}
   };
   const timer = setInterval(ping, 30_000);
