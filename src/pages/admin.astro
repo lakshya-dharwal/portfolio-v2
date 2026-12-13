@@ -1,0 +1,137 @@
+---
+import Base from '../layouts/Base.astro';
+// Owner sign-in. Not linked anywhere. Once signed in, Delete buttons appear on guestbook notes and post comments.
+---
+
+<Base title="Admin · Lakshya Dharwal" description="Owner sign-in." active="guestbook" noindex>
+  <header class="head">
+    <p class="eyebrow">Owner only</p>
+    <h1 class="title">Moderation</h1>
+  </header>
+
+  <form class="ad" novalidate hidden>
+    <label class="sr" for="ad-pw">Password</label>
+    <input id="ad-pw" name="password" type="password" autocomplete="current-password" placeholder="Password" required />
+    <button type="submit">Sign in</button>
+  </form>
+
+  <div class="ad__in" hidden>
+    <p>You're signed in on this browser. Delete buttons now show on the <a href="/guestbook">guestbook</a> and under every post's comments.</p>
+    <button type="button" class="ad__out">Sign out</button>
+  </div>
+
+  <p class="ad__msg" role="status"></p>
+</Base>
+
+<style>
+  .title {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(44px, 8vw, 64px);
+    letter-spacing: -0.035em;
+    margin: 12px 0 28px;
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .ad {
+    display: flex;
+    gap: 10px;
+    max-width: 420px;
+  }
+  .ad input {
+    flex: 1;
+    min-width: 0;
+    font: inherit;
+    color: var(--text);
+    background: var(--card);
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    padding: 9px 14px;
+    outline: none;
+  }
+  .ad input:focus {
+    border-color: var(--accent);
+  }
+  .ad button,
+  .ad__out {
+    padding: 9px 16px;
+    border-radius: 10px;
+    background: var(--accent);
+    color: #050605;
+    font-weight: 500;
+  }
+  .ad__out {
+    background: none;
+    color: var(--text);
+    border: 1px solid var(--line-strong);
+  }
+  .ad__in p {
+    max-width: 520px;
+    color: var(--muted);
+  }
+  .ad__in a {
+    color: var(--text);
+    text-decoration: underline;
+  }
+  .ad__msg {
+    min-height: 1.4em;
+    margin-top: 10px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .ad__msg.err {
+    color: #d9534f;
+  }
+</style>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('.ad')!;
+  const signedIn = document.querySelector<HTMLElement>('.ad__in')!;
+  const msg = document.querySelector<HTMLElement>('.ad__msg')!;
+  const pw = form.elements.namedItem('password') as HTMLInputElement;
+
+  const show = (admin: boolean) => {
+    form.hidden = admin;
+    signedIn.hidden = !admin;
+    if (!admin) pw.focus();
+  };
+  const say = (text: string, err = false) => {
+    msg.textContent = text;
+    msg.className = err ? 'ad__msg err' : 'ad__msg';
+  };
+
+  fetch('/api/admin')
+    .then((r) => r.json())
+    .then((o) => show(o.admin === true))
+    .catch(() => say('Could not reach the server.', true));
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    say('Checking…');
+    try {
+      const r = await fetch('/api/admin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: pw.value }),
+      });
+      const out = await r.json();
+      if (!r.ok) throw new Error(out.error ?? 'Could not sign in.');
+      pw.value = '';
+      say('');
+      show(true);
+    } catch (err) {
+      say((err as Error).message, true);
+    }
+  });
+
+  document.querySelector('.ad__out')!.addEventListener('click', async () => {
+    await fetch('/api/admin', { method: 'DELETE', headers: { 'Content-Type': 'application/json' } });
+    say('Signed out.');
+    show(false);
+  });
+</script>

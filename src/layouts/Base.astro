@@ -8,11 +8,13 @@ interface Props {
   title?: string;
   description?: string;
   active?: 'home' | 'writing' | 'stuff' | 'guestbook';
+  noindex?: boolean;
 }
 const {
   title = 'Lakshya Dharwal',
   description = 'AI and biomedical engineer building AI systems that read the human body.',
   active = 'home',
+  noindex = false,
 } = Astro.props;
 const hasAside = Astro.slots.has('aside');
 ---
@@ -24,6 +26,7 @@ const hasAside = Astro.slots.has('aside');
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />

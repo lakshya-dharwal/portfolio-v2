@@ -18,6 +18,21 @@ export async function redis(cmds: (string | number)[][]) {
   return (await res.json()) as { result: unknown }[];
 }
 
+// Remove the entry with this id from a list of JSON lines. Returns how many were removed (0 if not found).
+export async function removeById(key: string, id: string) {
+  const [r] = await redis([['LRANGE', key, 0, -1]]);
+  const line = (r.result as string[]).find((l) => {
+    try {
+      return (JSON.parse(l) as { id?: string }).id === id;
+    } catch {
+      return false;
+    }
+  });
+  if (!line) return 0;
+  const [rm] = await redis([['LREM', key, 1, line]]);
+  return Number(rm.result);
+}
+
 // Strip control / bidi characters, squash blank runs, trim, cap length.
 export const clean = (s: unknown, max: number) =>
   String(s ?? '')

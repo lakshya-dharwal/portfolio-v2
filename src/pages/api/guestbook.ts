@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
-import { redis, redisEnv, clean, clientIp, json } from '../../lib/redis';
+import { redis, redisEnv, clean, clientIp, json, removeById } from '../../lib/redis';
+import { isAdmin } from '../../lib/admin';
 
 // The guestbook: short notes from visitors, newest first.
 //   GET  /api/guestbook                      → { notes: [...] }
@@ -73,5 +74,24 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     return json({ note: entry }, 201);
   } catch {
     return json({ error: 'Could not save right now. Try again soon.' }, 502);
+  }
+};
+
+// DELETE /api/guestbook?id=…  (owner only; see /admin)
+export const DELETE: APIRoute = async ({ url, cookies }) => {
+  if (!(await isAdmin(cookies))) return json({ error: 'Not allowed.' }, 403);
+  const id = url.searchParams.get('id') ?? '';
+  if (!id) return json({ error: 'Missing id.' }, 400);
+
+  if (!redisEnv()) {
+    if (!import.meta.env.DEV) return new Response(null, { status: 204 });
+    const before = dev.length;
+    dev = dev.filter((x) => x.id !== id);
+    return json({ removed: before - dev.length });
+  }
+  try {
+    return json({ removed: await removeById(KEY, id) });
+  } catch {
+    return json({ error: 'Could not delete right now.' }, 502);
   }
 };

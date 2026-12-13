@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
-import { redis, redisEnv as env, clean, clientIp, json } from '../../lib/redis';
+import { redis, redisEnv as env, clean, clientIp, json, removeById } from '../../lib/redis';
+import { isAdmin } from '../../lib/admin';
 
 // Post comments, stored in the same Upstash Redis as the visitor counter (REST, no SDK).
 //   GET  /api/comments?slug=…           → { comments: [...] } newest first
@@ -87,5 +88,27 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     return json({ comment }, 201);
   } catch {
     return json({ error: 'Could not save right now. Try again soon.' }, 502);
+  }
+};
+
+// DELETE /api/comments?slug=…&id=…  (owner only; see /admin)
+export const DELETE: APIRoute = async ({ url, cookies }) => {
+  if (!(await isAdmin(cookies))) return json({ error: 'Not allowed.' }, 403);
+  const slug = url.searchParams.get('slug') ?? '';
+  const id = url.searchParams.get('id') ?? '';
+  if (!(await isPost(slug))) return json({ error: 'unknown post' }, 404);
+  if (!id) return json({ error: 'Missing id.' }, 400);
+
+  if (!env()) {
+    if (!import.meta.env.DEV) return new Response(null, { status: 204 });
+    const before = dev.get(slug) ?? [];
+    const after = before.filter((c) => c.id !== id);
+    dev.set(slug, after);
+    return json({ removed: before.length - after.length });
+  }
+  try {
+    return json({ removed: await removeById(`comments:${slug}`, id) });
+  } catch {
+    return json({ error: 'Could not delete right now.' }, 502);
   }
 };

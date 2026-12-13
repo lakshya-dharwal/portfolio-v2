@@ -32,7 +32,14 @@ The GitHub activity plate reads the public contribution calendar at build time, 
 
 `src/pages/api/comments.ts` stores post comments in the same Upstash Redis (`comments:<slug>` lists, 5 posts per IP per
 10 min, honeypot against bots). Without the env vars the section says comments are off; in `npm run dev` it keeps them in
-memory so you can try it. To delete one, run `LRANGE comments:<slug> 0 -1` in the Upstash console and `LREM` that line.
+memory so you can try it. The guestbook (`src/pages/api/guestbook.ts`, `/guestbook`) works the same way.
+
+## Moderation
+
+Sign in at `/admin` (not linked anywhere) with the `ADMIN_PASSWORD` env var set in Vercel. Once signed in, a Delete
+button shows on every guestbook note and post comment; only that browser sees it, and the API refuses deletes from
+anyone else. Sessions last 30 days; changing `ADMIN_PASSWORD` (then redeploying) signs every session out. Locally,
+without the env var, the password is `dev`.
 
 ## Listen to this post
 
