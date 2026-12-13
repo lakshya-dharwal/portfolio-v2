@@ -27,9 +27,18 @@ import { openSource } from '../data/site';
   .oss .leader {
     padding: 7px 0;
   }
-  @media (max-width: 600px) {
+  /* one column when it sits in the narrow side column, or on phones */
+  @media (min-width: 1240px), (max-width: 600px) {
     .oss {
       grid-template-columns: 1fr;
+    }
+  }
+  @media (min-width: 1240px) {
+    .repo {
+      font-size: 13px;
+    }
+    .oss :global(.leader__meta) {
+      font-size: 11px;
     }
   }
   .repo {
