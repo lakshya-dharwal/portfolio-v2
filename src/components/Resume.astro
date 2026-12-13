@@ -8,11 +8,13 @@ const href = profile.links.resume;
     <span class="cv__file">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M14 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8Z"></path><path d="M14 2.5V8h5.5"></path></svg>
       resume.pdf
+      <span class="cv__meta">1 page · updated {resume.updated}</span>
     </span>
-    <span class="cv__meta">1 page · updated {resume.updated}</span>
+    <span class="cv__acts">
+      <a class="btn btn--main" href={href} target="_blank" rel="noopener">Read it <span aria-hidden="true">↗</span></a>
+      <a class="btn" href={href} download="Lakshya_Dharwal_Resume.pdf">Download <span aria-hidden="true">↓</span></a>
+    </span>
   </div>
-
-  <p class="cv__sum">{resume.summary}</p>
 
   <ul class="cv__stats">
     {resume.stats.map((s) => (
@@ -22,16 +24,11 @@ const href = profile.links.resume;
       </li>
     ))}
   </ul>
-
-  <div class="cv__acts">
-    <a class="btn btn--main" href={href} target="_blank" rel="noopener">Read it <span aria-hidden="true">↗</span></a>
-    <a class="btn" href={href} download="Lakshya_Dharwal_Resume.pdf">Download <span aria-hidden="true">↓</span></a>
-  </div>
 </div>
 
 <style>
   .cv {
-    padding: 22px 24px;
+    padding: 16px 20px;
     border-radius: 14px;
   }
   .cv__top {
@@ -53,54 +50,48 @@ const href = profile.links.resume;
   .cv__file svg {
     color: var(--accent-ink);
   }
-  .cv__sum {
-    margin: 18px 0 0;
-    font-family: var(--serif);
-    font-size: 22px;
-    line-height: 1.4;
-    letter-spacing: -0.01em;
-    color: var(--text);
-    max-width: 30em;
+  .cv__meta {
+    margin-left: 8px;
+    color: var(--muted);
   }
   .cv__stats {
     list-style: none;
-    margin: 22px 0 0;
-    padding: 18px 0 0;
+    margin: 14px 0 0;
+    padding: 12px 0 0;
     border-top: 1px dashed var(--line-strong);
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 18px;
+    gap: 16px;
   }
   .cv__stats li {
     display: grid;
-    gap: 4px;
+    gap: 2px;
   }
   .cv__stats b {
     font-family: var(--mono);
     font-weight: 500;
-    font-size: 22px;
+    font-size: 17px;
     color: var(--accent-ink);
     font-variant-numeric: tabular-nums;
   }
   .cv__stats span {
-    font-size: 13px;
+    font-size: 12.5px;
     line-height: 1.45;
     color: var(--muted);
   }
   .cv__acts {
     display: flex;
-    gap: 10px;
-    margin-top: 22px;
-    flex-wrap: wrap;
+    gap: 8px;
+    font-family: var(--sans);
   }
   .btn {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 8px 15px;
+    padding: 5px 13px;
     border: 1px solid var(--line-strong);
     border-radius: 99px;
-    font-size: 14px;
+    font-size: 13px;
     color: var(--text);
     text-decoration: none;
     transition: border-color 0.2s, background-color 0.2s, color 0.2s;
@@ -120,14 +111,14 @@ const href = profile.links.resume;
   }
   @media (max-width: 600px) {
     .cv {
-      padding: 18px;
+      padding: 14px 16px;
     }
-    .cv__sum {
-      font-size: 19px;
+    .cv__meta {
+      display: none;
     }
     .cv__stats {
       grid-template-columns: 1fr;
-      gap: 12px;
+      gap: 10px;
     }
   }
 </style>

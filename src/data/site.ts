@@ -27,8 +27,6 @@ export const profile = {
 // The resume card on the home page. Replace public/resume.pdf and bump `updated`.
 export const resume = {
   updated: 'Nov 2026',
-  summary:
-    'I own AI products end to end, from first prototype to production launch: agents, RAG and speech AI, shipped to real users.',
   stats: [
     { n: '200+', k: 'hires driven by the PSView AI recruiter in 6 months' },
     { n: '97.8%', k: 'top-1 guideline retrieval on the Medtronic LABS RAG engine' },
