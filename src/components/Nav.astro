@@ -1,10 +1,9 @@
 ---
-// Two quiet pieces of chrome, no sidebar:
-//  - a top line: the LD mark on the left, local time and the four links on the right
-//  - a floating dock at the bottom: the pages, plus the live visitor count
-// The counts stay invisible until /api/visit answers, so the dock never shows a made-up number.
-// Their space is reserved from the first frame (and the last answer is reused from localStorage),
-// so the dock keeps one width and never jumps sideways while a page loads.
+// The site chrome, kept static: one top line with the pages on the left and local time plus
+// the four links on the right, and a small visitor pill pinned to the bottom-right corner.
+// Nothing here moves after the page loads: the active page is marked with an underline that
+// takes no space, and the pill is anchored by its right edge, its space reserved from the first
+// frame and filled from the last answer (localStorage) until /api/visit replies.
 import { profile } from '../data/site';
 const { active } = Astro.props as { active: 'home' | 'writing' | 'stuff' | 'guestbook' };
 const { links } = profile;
@@ -17,9 +16,11 @@ const pages = [
 ---
 
 <header class="hdr">
-  <a href="/" class="mark" aria-label="Home">
-    <span>{profile.short}</span><span class="mark__dot" aria-hidden="true"></span>
-  </a>
+  <nav class="hdr__nav" aria-label="Main">
+    {pages.map((p) => (
+      <a href={p.href} class:list={[{ on: active === p.k }]} aria-current={active === p.k ? 'page' : undefined}>{p.label}</a>
+    ))}
+  </nav>
   <div class="hdr__r">
     <span class="clock" data-tz={profile.clock.tz}>
       <span class="clock__time">--:--</span><span class="clock__city"> in {profile.clock.city}</span>
@@ -40,34 +41,26 @@ const pages = [
   </div>
 </header>
 
-<nav class="dock" aria-label="Main">
-  <div class="dock__pages">
-    {pages.map((p) => (
-      <a href={p.href} class:list={[{ on: active === p.k }]} aria-current={active === p.k ? 'page' : undefined}>{p.label}</a>
-    ))}
-  </div>
-  <span class="dock__counts" data-state="wait" aria-live="off">
-    <span class="dock__sep" aria-hidden="true"></span>
-    <span class="dock__dot" aria-hidden="true"></span>
-    <span class="dock__live"><b class="dock__n">1</b><span class="dock__w"> here</span><i aria-hidden="true">·</i></span>
-    <span><b class="dock__t">00</b><span class="dock__w dock__tw"> visitors</span></span>
-  </span>
-  <script is:inline>
-    // before first paint: fill the counts from the last visit so the width is right immediately
-    (function () {
-      var box = document.currentScript.previousElementSibling;
-      try {
-        var c = JSON.parse(localStorage.getItem('dockc') || 'null');
-        if (!c) return;
-        if (c.live === null) box.querySelector('.dock__live').hidden = true;
-        else box.querySelector('.dock__n').textContent = String(c.live);
-        box.querySelector('.dock__t').textContent = Number(c.total).toLocaleString('en-US');
-        box.querySelector('.dock__tw').textContent = c.total === 1 ? ' visitor' : ' visitors';
-        box.dataset.state = 'ok';
-      } catch (e) {}
-    })();
-  </script>
-</nav>
+<div class="vis" data-state="wait" aria-live="off">
+  <span class="vis__dot" aria-hidden="true"></span>
+  <span class="vis__live"><b class="vis__n">1</b><span class="vis__w"> here now</span><i class="vis__sep" aria-hidden="true"></i></span>
+  <span><b class="vis__t">00</b><span class="vis__tw"> visitors</span></span>
+</div>
+<script is:inline>
+  // before first paint: fill the counts from the last visit so the pill is the right size at once
+  (function () {
+    var box = document.currentScript.previousElementSibling;
+    try {
+      var c = JSON.parse(localStorage.getItem('dockc') || 'null');
+      if (!c) return;
+      if (c.live === null) box.querySelector('.vis__live').hidden = true;
+      else box.querySelector('.vis__n').textContent = String(c.live);
+      box.querySelector('.vis__t').textContent = Number(c.total).toLocaleString('en-US');
+      box.querySelector('.vis__tw').textContent = c.total === 1 ? ' visitor' : ' visitors';
+      box.dataset.state = 'ok';
+    } catch (e) {}
+  })();
+</script>
 
 <style>
   .hdr {
@@ -76,30 +69,35 @@ const pages = [
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    padding: 32px 0 0;
+    padding: 36px 0 0;
   }
-  .mark {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    text-decoration: none;
-    font-family: var(--mono);
-    font-weight: 700;
+  .hdr__nav {
+    display: flex;
+    gap: 26px;
+  }
+  .hdr__nav a {
+    position: relative;
     font-size: 15px;
+    color: var(--muted);
+    text-decoration: none;
+    transition: color 0.2s;
   }
-  .mark__dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
+  .hdr__nav a:hover {
+    color: var(--text);
+  }
+  .hdr__nav a.on {
+    color: var(--text);
+  }
+  /* active page: a short line under the word, drawn outside the layout */
+  .hdr__nav a.on::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: -9px;
+    width: 18px;
+    height: 1.5px;
+    border-radius: 1px;
     background: var(--accent);
-    box-shadow: 0 0 10px var(--accent);
-    animation: beat 2.4s infinite;
-  }
-  @keyframes beat {
-    0%, 30%, 100% { transform: scale(1); }
-    8% { transform: scale(1.5); }
-    16% { transform: scale(1.05); }
-    22% { transform: scale(1.35); }
   }
   .hdr__r {
     display: flex;
@@ -117,7 +115,7 @@ const pages = [
     color: var(--accent-ink);
   }
   .clock {
-    font-size: 12.5px;
+    font-size: 13px;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
@@ -127,70 +125,46 @@ const pages = [
     background: var(--line-strong);
   }
 
-  .dock {
+  /* visitor pill: pinned by its right edge, so its width never moves anything */
+  .vis {
     position: fixed;
-    left: 50%;
-    bottom: 18px;
-    z-index: 30;
-    transform: translateX(-50%);
+    right: 20px;
+    bottom: 20px;
+    z-index: 20;
     display: flex;
-    align-items: center;
-    gap: 4px;
-    max-width: calc(100vw - 24px);
-    padding: 5px;
-    border: 1px solid var(--line-strong);
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--bg) 78%, transparent);
-    backdrop-filter: blur(14px) saturate(140%);
-    -webkit-backdrop-filter: blur(14px) saturate(140%);
-    box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.7);
-    font-size: 13.5px;
-    white-space: nowrap;
-  }
-  .dock__pages {
-    display: flex;
-  }
-  .dock__pages a {
-    padding: 6px 13px;
-    border-radius: 999px;
-    color: var(--muted);
-    text-decoration: none;
-    transition: color 0.2s, background 0.2s;
-  }
-  .dock__pages a:hover {
-    color: var(--text);
-  }
-  .dock__pages a.on {
-    color: var(--text);
-    background: rgba(255, 255, 255, 0.07);
-    box-shadow: inset 0 0 0 1px var(--line);
-  }
-  .dock__counts {
-    display: inline-flex;
     align-items: center;
     gap: 7px;
-    padding-right: 12px;
+    padding: 7px 13px;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     font-size: 12px;
     color: var(--muted);
+    white-space: nowrap;
     font-variant-numeric: tabular-nums;
     transition: opacity 0.3s;
   }
-  .dock__counts[data-state='wait'] {
+  .vis[data-state='wait'] {
     opacity: 0;
   }
-  .dock__counts[data-state='off'] {
+  .vis[data-state='off'] {
     display: none;
   }
-  .dock [hidden] {
+  .vis [hidden] {
     display: none !important;
   }
-  .dock__sep {
-    width: 1px;
-    height: 14px;
-    margin: 0 6px 0 2px;
-    background: var(--line-strong);
+  .vis b {
+    font-weight: 500;
+    color: var(--text);
   }
-  .dock__dot {
+  .vis__live {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .vis__dot {
     width: 6px;
     height: 6px;
     border-radius: 50%;
@@ -198,14 +172,11 @@ const pages = [
     box-shadow: 0 0 8px var(--accent);
     animation: breathe 2.4s ease-in-out infinite;
   }
-  .dock b {
-    font-weight: 500;
-    color: var(--text);
-  }
-  .dock i {
-    font-style: normal;
-    margin: 0 0 0 7px;
-    color: var(--faint);
+  .vis__sep {
+    width: 1px;
+    height: 12px;
+    margin: 0 4px 0 11px;
+    background: var(--line-strong);
   }
   @keyframes breathe {
     50% { opacity: 0.35; }
@@ -213,34 +184,22 @@ const pages = [
 
   @media (max-width: 600px) {
     .hdr {
-      padding-top: 20px;
+      padding-top: 22px;
     }
-    .clock__city,
-    .clock,
-    .hdr__sep {
+    .hdr__nav {
+      gap: 18px;
+    }
+    .hdr__r {
       display: none;
     }
-    .dock {
+    .vis {
+      right: 12px;
       bottom: 12px;
-      font-size: 13px;
+      padding: 6px 11px;
+      font-size: 11px;
     }
-    .dock__pages a {
-      padding: 6px 10px;
-    }
-    .dock__w,
-    .dock i {
+    .vis__w {
       display: none;
-    }
-    .dock__live {
-      display: none !important;
-    }
-    .dock__counts {
-      padding-right: 10px;
-    }
-  }
-  @media (max-width: 380px) {
-    .dock__counts {
-      display: none !important;
     }
   }
 </style>
@@ -255,10 +214,10 @@ const pages = [
   setInterval(tick, 15000);
 
   // visitor counts
-  const box = document.querySelector<HTMLElement>('.dock__counts')!;
-  const nEl = box.querySelector('.dock__n')!;
-  const tEl = box.querySelector('.dock__t')!;
-  const tWord = box.querySelector('.dock__tw')!;
+  const box = document.querySelector<HTMLElement>('.vis')!;
+  const nEl = box.querySelector('.vis__n')!;
+  const tEl = box.querySelector('.vis__t')!;
+  const tWord = box.querySelector('.vis__tw')!;
   let id = '';
   let first = true; // counted once per browser toward the total (remembered in 'vc')
   try {
@@ -298,7 +257,7 @@ const pages = [
       const { live, total } = (await r.json()) as { live: number | null; total: number };
       // live is null when only the total is tracked (no Redis): show "N visitors" and stop pinging
       const hasLive = typeof live === 'number';
-      box.querySelector<HTMLElement>('.dock__live')!.hidden = !hasLive;
+      box.querySelector<HTMLElement>('.vis__live')!.hidden = !hasLive;
       if (hasLive) nEl.textContent = String(Math.max(1, live));
       else {
         done = true;
