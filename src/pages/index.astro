@@ -44,7 +44,7 @@ const { links } = profile;
             <a class="leader" href={`/writing/${p.id}`}>
               <span class="leader__main post-title">{p.data.title}{p.data.draft && <em class="draft">draft</em>}</span>
               <span class="leader__fill"></span>
-              <span class="leader__meta">{fmtShort(p.data.date)}</span>
+              <time class="leader__meta" datetime={p.data.date.toISOString().slice(0, 10)}>{fmtShort(p.data.date)}</time>
             </a>
           </li>
         ))}
