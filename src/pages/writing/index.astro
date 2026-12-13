@@ -27,7 +27,7 @@ const posts = await getPosts();
               <span class="post__row">
                 <span class="post__title">{p.data.title}{p.data.draft && <em class="draft">draft</em>}</span>
                 <span class="leader__fill"></span>
-                <span class="leader__meta">{fmtShort(p.data.date)}</span>
+                <time class="leader__meta" datetime={p.data.date.toISOString().slice(0, 10)}>{fmtShort(p.data.date)}</time>
               </span>
               <span class="post__sum">{p.data.summary}</span>
               <span class="post__kind">{p.data.kind}</span>
