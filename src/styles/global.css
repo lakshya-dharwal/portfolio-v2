@@ -44,7 +44,7 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
-  padding-bottom: 72px; /* room for the dock */
+  padding-bottom: 48px; /* room for the visitor pill */
   background-color: var(--bg);
   background-image:
     radial-gradient(60rem 36rem at 50% -8rem, var(--glow-a), transparent 70%),
