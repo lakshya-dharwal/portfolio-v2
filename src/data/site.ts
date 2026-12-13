@@ -3,7 +3,7 @@
 export const profile = {
   name: 'Lakshya Dharwal',
   short: 'LD',
-  role: 'AI and biomedical engineer',
+  role: 'AI engineer for biology and medicine',
   now: [
     { name: 'PSView', url: 'https://psview.ai' },
     { name: 'Medtronic LABS', url: 'https://www.medtroniclabs.org' },

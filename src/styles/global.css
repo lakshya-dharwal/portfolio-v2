@@ -8,6 +8,7 @@
 
   --main: 760px;
   --aside-w: 290px;
+  --rail-w: 230px; /* side columns on wide screens */
   --gutter: 20px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -191,6 +192,19 @@ button {
   .aside__inner {
     position: sticky;
     top: 32px;
+  }
+}
+/* wide screens: nav and links in a left rail, the side column on the right, main centred */
+@media (min-width: 1360px) {
+  .page,
+  .page--aside {
+    grid-template-columns: var(--rail-w) minmax(0, var(--main)) var(--rail-w);
+    grid-template-areas: 'head main aside' 'head foot aside';
+    align-items: start;
+  }
+  .aside {
+    margin-top: 0;
+    padding-top: 52px;
   }
 }
 @media (max-width: 900px) {

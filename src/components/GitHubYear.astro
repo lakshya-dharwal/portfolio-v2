@@ -1,0 +1,205 @@
+---
+// Fig. 2: the last year of GitHub activity, laid out the way GitHub draws it: one column per
+// week, Sunday to Saturday top to bottom, months along the top. Filled at build time from the
+// public contribution calendar (no token). On narrow screens it scrolls sideways and opens at
+// the most recent weeks.
+import { profile } from '../data/site';
+import { getContributions } from '../lib/github';
+
+const user = profile.links.github.split('/').pop()!;
+const { days, ok } = await getContributions(user, 371);
+const count = (l: string) => Number(l.match(/^(\d+)/)?.[1] ?? 0);
+const total = days.reduce((n, d) => n + count(d.label), 0);
+const active = days.filter((d) => d.level > 0).length;
+
+// pad the first week so every column starts on a Sunday
+const lead = new Date(days[0].date + 'T00:00:00Z').getUTCDay();
+const cells: ({ date: string; level: number; label: string } | null)[] = [...Array(lead).fill(null), ...days];
+const weeks = Math.ceil(cells.length / 7);
+
+// a month label over the first week that starts in that month
+const months: { col: number; name: string }[] = [];
+let last = -1;
+for (let w = 0; w < weeks; w++) {
+  const d = cells.slice(w * 7, w * 7 + 7).find(Boolean);
+  if (!d) continue;
+  const m = new Date(d.date + 'T00:00:00Z').getUTCMonth();
+  if (m !== last) {
+    if (w < weeks - 2) months.push({ col: w + 1, name: new Date(d.date + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }) });
+    last = m;
+  }
+}
+// drop a label squeezed against the next one (the partial first month)
+if (months.length > 1 && months[1].col - months[0].col < 3) months.shift();
+---
+
+<figure class="gy rv" style={`--weeks:${weeks}`}>
+  <figcaption class="gy__head">
+    <span class="gy__n">Fig. 02</span>
+    <span class="gy__t">A year on GitHub</span>
+    {ok && <span class="gy__stat"><b>{total.toLocaleString('en-US')}</b> contributions in the last year · <b>{active}</b> days active</span>}
+  </figcaption>
+
+  <div class="gy__scroll">
+    <div class="gy__cal" role="img" aria-label={`GitHub contributions over the last year: ${total} on ${active} days`}>
+      <div class="gy__months" aria-hidden="true">
+        {months.map((m) => <span style={`grid-column:${m.col}`}>{m.name}</span>)}
+      </div>
+      <div class="gy__days" aria-hidden="true">
+        <span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span>
+      </div>
+      <div class="gy__grid" aria-hidden="true">
+        {cells.map((d) => (d ? <i data-l={d.level} title={d.label}></i> : <i class="gy__pad"></i>))}
+      </div>
+    </div>
+  </div>
+
+  <p class="gy__legend" aria-hidden="true">
+    <a href={profile.links.github} target="_blank" rel="noopener">@{user}</a>
+    <span class="gy__scale">Less <i data-l="0"></i><i data-l="1"></i><i data-l="2"></i><i data-l="3"></i><i data-l="4"></i> More</span>
+  </p>
+</figure>
+
+<script>
+  // open the sideways scroll at the latest weeks (narrow screens only; a no-op when it all fits)
+  document.querySelectorAll<HTMLElement>('.gy__scroll').forEach((el) => {
+    el.scrollLeft = el.scrollWidth;
+  });
+</script>
+
+<style>
+  .gy {
+    margin: 0;
+  }
+  .gy__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 12px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .gy__n {
+    color: var(--accent-ink);
+  }
+  .gy__stat {
+    margin-left: auto;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    font-size: 12px;
+  }
+  .gy__stat b {
+    font-weight: 500;
+    color: var(--accent-ink);
+  }
+
+  .gy__scroll {
+    margin-top: 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .gy__scroll::-webkit-scrollbar {
+    display: none;
+  }
+  .gy__cal {
+    --gap: 3px;
+    display: grid;
+    grid-template-columns: 26px 1fr;
+    grid-template-rows: auto auto;
+    column-gap: 6px;
+    row-gap: 6px;
+    min-width: 640px;
+  }
+  .gy__months {
+    grid-column: 2;
+    display: grid;
+    grid-template-columns: repeat(var(--weeks), minmax(0, 1fr));
+    column-gap: var(--gap);
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+  .gy__months span {
+    white-space: nowrap;
+  }
+  .gy__days {
+    grid-row: 2;
+    display: grid;
+    grid-template-rows: repeat(7, 1fr);
+    row-gap: var(--gap);
+    font-family: var(--mono);
+    font-size: 9.5px;
+    color: var(--faint);
+    align-items: center;
+  }
+  .gy__grid {
+    grid-row: 2;
+    grid-column: 2;
+    display: grid;
+    grid-template-rows: repeat(7, auto);
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: var(--gap);
+  }
+  .gy__grid i,
+  .gy__scale i {
+    display: block;
+    aspect-ratio: 1;
+    border-radius: 2px;
+    background: rgba(236, 238, 234, 0.06);
+  }
+  .gy__grid i.gy__pad {
+    visibility: hidden;
+  }
+  [data-l='1'] {
+    background: color-mix(in srgb, var(--accent) 25%, transparent) !important;
+  }
+  [data-l='2'] {
+    background: color-mix(in srgb, var(--accent) 48%, transparent) !important;
+  }
+  [data-l='3'] {
+    background: color-mix(in srgb, var(--accent) 74%, transparent) !important;
+  }
+  [data-l='4'] {
+    background: var(--accent) !important;
+  }
+
+  .gy__legend {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin: 10px 0 0 32px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .gy__legend a {
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .gy__legend a:hover {
+    color: var(--accent-ink);
+  }
+  .gy__scale {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .gy__scale i {
+    width: 10px;
+  }
+
+  @media (max-width: 600px) {
+    .gy__stat {
+      margin-left: 0;
+      width: 100%;
+    }
+    .gy__legend {
+      margin-left: 0;
+    }
+  }
+</style>

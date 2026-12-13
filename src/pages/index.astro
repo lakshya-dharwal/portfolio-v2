@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
-import WellPlate from '../components/WellPlate.astro';
+import GitHubYear from '../components/GitHubYear.astro';
 import WorldPlate from '../components/WorldPlate.astro';
 import WorkFolder from '../components/WorkFolder.astro';
 import ProjectCards from '../components/ProjectCards.astro';
@@ -71,12 +71,7 @@ const { links } = profile;
   </section>
 
   <section class="sec">
-    <div class="sec__head rv">
-      <h2 class="sec__title">Open source</h2>
-      <a class="sec__aside" href={links.github} target="_blank" rel="noopener">Take a look inside ↗</a>
-    </div>
-    <OpenSource />
-    <div class="fig2"><WellPlate /></div>
+    <GitHubYear />
   </section>
 
   <section class="sec">
@@ -86,16 +81,42 @@ const { links } = profile;
     </div>
     <ProjectCards compact />
   </section>
+  <div slot="aside" class="rail">
+    <div class="rail__head">
+      <h2 class="rail__title">Open source</h2>
+      <a class="rail__more" href={links.github} target="_blank" rel="noopener">GitHub ↗</a>
+    </div>
+    <OpenSource />
+  </div>
 </Base>
 
 <style>
   .fig1 {
     margin-top: 40px;
   }
-  .fig2 {
-    margin-top: 32px;
-    padding-top: 28px;
-    border-top: 1px dashed var(--line-strong);
+  /* right column: open source repos (beside main on wide screens, after it on narrow ones) */
+  .rail__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+  }
+  .rail__title {
+    margin: 0;
+    font-family: var(--mono);
+    font-weight: 400;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .rail__more {
+    font-size: 12.5px;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .rail__more:hover {
+    color: var(--accent-ink);
   }
 
   .intro {
