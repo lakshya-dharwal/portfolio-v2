@@ -1,0 +1,141 @@
+---
+// The vacuum-jamming socket in cross-section: under vacuum the granular bladder packs tight and
+// holds the limb's shape; when it vents, the grains loosen, and the separate cage keeps carrying
+// the gait load the whole time.
+// grains along a U-shaped band around the limb, two rows
+const grains: { x: number; y: number; dx: number; dy: number }[] = [];
+for (let row = 0; row < 2; row++) {
+  const off = 7 + row * 6;
+  for (let i = 0; i <= 22; i++) {
+    const t = i / 22; // 0..1 down the left wall, round the bottom, up the right wall
+    let x: number, y: number, nx: number, ny: number;
+    if (t < 0.38) {
+      const k = t / 0.38;
+      x = 134 - off + k * 3;
+      y = 40 + k * 82;
+      nx = -1;
+      ny = 0;
+    } else if (t > 0.62) {
+      const k = (t - 0.62) / 0.38;
+      x = 186 + off - (1 - k) * 3;
+      y = 122 - k * 82;
+      nx = 1;
+      ny = 0;
+    } else {
+      const a = Math.PI * (1 - (t - 0.38) / 0.24);
+      x = 160 + Math.cos(a) * (23 + off);
+      y = 122 + Math.sin(a) * (22 + off);
+      nx = Math.cos(a);
+      ny = Math.sin(a);
+    }
+    const j = Math.sin(i * 12.9898 + row * 78.233) * 43758.5453;
+    const r = j - Math.floor(j);
+    grains.push({ x, y, dx: nx * (3 + r * 3) + (r - 0.5) * 3, dy: ny * (3 + r * 3) + (r - 0.5) * 4 });
+  }
+}
+---
+
+<svg class="vz sk" viewBox="0 0 320 200" role="img" aria-label="Cross-section of a socket: a granular bladder locks the limb's shape under vacuum while a separate cage carries the load">
+  <text x="16" y="22" class="dim">cross-section</text>
+
+  <!-- load -->
+  <path d="M160 8 V30" class="load" />
+  <path d="M155 24 L160 31 L165 24" class="load" />
+  <text x="168" y="18" font-size="8.5" class="hi">gait load</text>
+
+  <!-- cage -->
+  <path d="M110 34 L116 136 Q160 182 204 136 L210 34" class="cage" />
+  <path d="M112 64 H208 M114 98 H206" class="ring" />
+  <path d="M160 166 V188" class="cage" />
+  <path d="M142 188 H178" class="cage" />
+
+  <!-- bladder grains -->
+  <g class="grains">
+    {grains.map((g, i) => (
+      <circle cx={g.x} cy={g.y} r="2.4" class={`g g${i % 3}`} style={`--dx:${g.dx.toFixed(1)}px;--dy:${g.dy.toFixed(1)}px`} />
+    ))}
+  </g>
+
+  <!-- residual limb -->
+  <path d="M134 34 L137 118 Q160 146 183 118 L186 34" class="limb" />
+
+  <!-- labels -->
+  <text x="16" y="70" font-size="8.5">bladder</text>
+  <text x="16" y="82" class="dim" font-size="8">holds shape</text>
+  <path d="M66 74 H120" class="lead" />
+  <text x="16" y="146" font-size="8.5">cage</text>
+  <text x="16" y="158" class="dim" font-size="8">carries load</text>
+  <path d="M56 150 H112" class="lead" />
+
+  <g class="vac">
+    <text x="304" y="104" text-anchor="end" class="ac" font-size="9">vacuum on</text>
+    <text x="304" y="117" text-anchor="end" class="dim" font-size="8">shape locked</text>
+  </g>
+  <g class="vent">
+    <text x="304" y="104" text-anchor="end" class="am" font-size="9">vented</text>
+    <text x="304" y="117" text-anchor="end" class="dim" font-size="8">cage holds load</text>
+  </g>
+</svg>
+
+<style>
+  .load {
+    fill: none;
+    stroke: var(--text);
+    stroke-width: 1.6;
+    animation: sk-load 1.6s ease-in-out infinite;
+  }
+  .cage {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2.4;
+    stroke-linejoin: round;
+  }
+  .ring {
+    stroke: color-mix(in srgb, var(--accent) 45%, transparent);
+    stroke-width: 1.4;
+  }
+  .limb {
+    fill: #191c18;
+    stroke: rgba(236, 238, 234, 0.35);
+  }
+  .lead {
+    stroke: var(--line-strong);
+    stroke-dasharray: 2 2;
+  }
+  .g {
+    fill: rgba(236, 238, 234, 0.55);
+    animation: sk-grain 7s var(--ease) infinite;
+  }
+  .g1 {
+    animation-delay: 0.08s;
+  }
+  .g2 {
+    animation-delay: 0.16s;
+  }
+  .vac {
+    animation: sk-vac 7s steps(1) infinite;
+  }
+  .vent {
+    opacity: 0;
+    animation: sk-vent 7s steps(1) infinite;
+  }
+  @keyframes sk-grain {
+    0%, 46% { transform: none; fill: rgba(236, 238, 234, 0.55); }
+    56%, 88% { transform: translate(var(--dx), var(--dy)); fill: rgba(236, 238, 234, 0.3); }
+    100% { transform: none; fill: rgba(236, 238, 234, 0.55); }
+  }
+  @keyframes sk-vac {
+    0% { opacity: 1; }
+    50% { opacity: 0; }
+    92% { opacity: 1; }
+  }
+  @keyframes sk-vent {
+    0% { opacity: 0; }
+    50% { opacity: 1; }
+    92% { opacity: 0; }
+  }
+  @keyframes sk-load {
+    0%, 100% { transform: translateY(-2px); }
+    40% { transform: translateY(2px); }
+  }
+</style>

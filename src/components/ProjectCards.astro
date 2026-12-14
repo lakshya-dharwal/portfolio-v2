@@ -1,125 +1,164 @@
 ---
-// `compact`: a tighter two-column grid for the home page; /stuff shows the full cards.
-import { projects } from '../data/site';
-const { compact = false } = Astro.props as { compact?: boolean };
+// The Stuff grid: a small moving picture of each project, its name and one line, newest first.
+// Clicking a card opens a dialog with the bigger picture, the write-up and the links.
+// `limit` keeps the home page to the most recent few; /stuff shows them all.
+import { getProjects } from '../lib/projects';
+import Viz from './viz/Viz.astro';
+
+const { limit } = Astro.props as { limit?: number };
+const all = await getProjects();
+const projects = limit ? all.slice(0, limit) : all;
+const month = (d: string) =>
+  new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 ---
 
-    <div class:list={['cards', { 'cards--compact': compact }]}>
-      {projects.map((p) => (
-        <details class="card glass rv" name="proj">
-          <summary class="card__sum">
-            <span class="tile tile--p" aria-hidden="true">{p.mark}</span>
-            <span class="card__text">
-              <span class="card__name serif">
-                {p.name}
-                {p.url && <span class="live">live</span>}
-              </span>
-              <span class="card__line">{p.line}</span>
-            </span>
-            <span class="chev" aria-hidden="true"></span>
-          </summary>
-          <div class="card__more">
-            <p>{p.body}</p>
+<ul class="pg">
+  {projects.map((p) => (
+    <li class="rv">
+      <button class="pc" type="button" data-dialog={`proj-${p.id}`} aria-haspopup="dialog">
+        <span class="pc__viz">
+          <Viz id={p.id} />
+        </span>
+        <span class="pc__name">
+          {p.name}
+          {p.url && <span class="live">live</span>}
+        </span>
+        <span class="pc__line">{p.line}</span>
+        <span class="pc__date">{month(p.updated)}</span>
+      </button>
+
+      <dialog class="pd" id={`proj-${p.id}`} aria-labelledby={`proj-${p.id}-t`}>
+        <div class="pd__in">
+          <button class="pd__x" type="button" aria-label="Close">
+            <span aria-hidden="true">×</span>
+          </button>
+          <div class="pd__viz">
+            <Viz id={p.id} />
+          </div>
+          <div class="pd__text">
+            <p class="pd__date">Last commit {month(p.updated)}</p>
+            <h3 class="pd__name serif" id={`proj-${p.id}-t`}>
+              {p.name}
+              {p.url && <span class="live">live</span>}
+            </h3>
+            <p class="pd__line">{p.line}</p>
+            <p class="pd__body">{p.body}</p>
             <p class="tags">{p.tags.map((t) => <span>{t}</span>)}</p>
             {(p.url || p.repo) && (
               <p class="go">
                 {p.url && <a class="u" href={p.url} target="_blank" rel="noopener">Open it ↗</a>}
-                {p.repo && <a class="u" href={p.repo} target="_blank" rel="noopener">Source ↗</a>}
+                {p.repo && <a class="u" href={p.repo} target="_blank" rel="noopener">Source on GitHub ↗</a>}
               </p>
             )}
           </div>
-        </details>
-      ))}
-    </div>
+        </div>
+      </dialog>
+    </li>
+  ))}
+</ul>
+
+<script>
+  // pictures only move while they are on screen (and never if the reader asked for less motion)
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) e.target.classList.toggle('on', e.isIntersecting && !still);
+    },
+    { threshold: 0.2 },
+  );
+  document.querySelectorAll('.pg .vz').forEach((el) => io.observe(el));
+
+  for (const btn of document.querySelectorAll<HTMLButtonElement>('.pc[data-dialog]')) {
+    const dlg = document.getElementById(btn.dataset.dialog!) as HTMLDialogElement | null;
+    if (!dlg) continue;
+    btn.addEventListener('click', () => {
+      dlg.showModal();
+      if (!still) dlg.querySelector('.vz')?.classList.add('on');
+    });
+    dlg.querySelector('.pd__x')?.addEventListener('click', () => dlg.close());
+    // a click on the backdrop (the dialog itself, outside its content) closes it
+    dlg.addEventListener('click', (e) => {
+      if (e.target === dlg) dlg.close();
+    });
+    dlg.addEventListener('close', () => {
+      dlg.querySelector('.vz')?.classList.remove('on');
+      btn.focus();
+    });
+  }
+</script>
 
 <style>
-  /* cards (work + projects) */
-  .cards {
+  .pg {
+    list-style: none;
+    margin: 0;
+    padding: 0;
     display: grid;
-    gap: 12px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px 18px;
   }
-  .card {
-    interpolate-size: allow-keywords;
+  .pc {
+    display: grid;
+    gap: 4px;
+    width: 100%;
+    text-align: left;
   }
-  .card::details-content {
-    height: 0;
-    overflow: clip;
-    transition: height 0.4s var(--ease), content-visibility 0.4s allow-discrete;
+  .pc__viz {
+    display: block;
+    margin-bottom: 8px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--card);
+    overflow: hidden;
+    transition: border-color 0.3s, transform 0.35s var(--ease), box-shadow 0.35s var(--ease);
   }
-  .card[open]::details-content {
-    height: auto;
+  .pc:hover .pc__viz,
+  .pc:focus-visible .pc__viz {
+    border-color: color-mix(in srgb, var(--accent) 40%, var(--line-strong));
+    transform: translateY(-2px);
+    box-shadow: 0 14px 30px -20px rgba(57, 255, 20, 0.35);
   }
-  .card__sum {
+  .pc:focus-visible {
+    outline: none;
+  }
+  .pc__name {
     display: flex;
     align-items: center;
-    gap: 18px;
-    padding: 18px 20px;
-    list-style: none;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-family: var(--serif);
+    font-size: 19px;
+    line-height: 1.2;
   }
-  summary.card__sum {
-    cursor: pointer;
-  }
-  .card__sum::-webkit-details-marker {
-    display: none;
-  }
-  .tile {
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: 52px;
-    height: 52px;
-    border-radius: 12px;
-    border: 1px solid var(--line-strong);
-    font-family: var(--mono);
-    font-weight: 700;
-    font-size: 15px;
-    letter-spacing: 0.02em;
-    color: var(--text);
-    background:
-      radial-gradient(circle at 30% 25%, var(--accent-soft), transparent 70%),
-      var(--bg);
-    transition: border-color 0.25s, color 0.25s;
-  }
-  .card:hover .tile,
-  .card[open] .tile {
-    border-color: var(--accent);
+  .pc:hover .pc__name {
     color: var(--accent-ink);
   }
-  .card__text {
-    flex: 1;
-    min-width: 0;
-    display: grid;
-    gap: 2px;
-  }
-  .card__name {
-    font-size: 21px;
-    line-height: 1.25;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .card__line {
-    font-size: 14.5px;
+  .pc__line {
+    font-size: 13.5px;
+    line-height: 1.45;
     color: var(--muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
-  .card__date {
-    flex: none;
+  .pc__date {
     font-family: var(--mono);
-    font-size: 11.5px;
-    color: var(--muted);
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+    color: var(--faint);
   }
-  .chip,
+
   .live {
     font-family: var(--mono);
-    font-size: 10px;
+    font-size: 9.5px;
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--accent-ink);
     border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
     border-radius: 99px;
-    padding: 1px 7px;
+    padding: 0 7px;
+    line-height: 1.7;
   }
-  .chip::before,
   .live::before {
     content: '';
     display: inline-block;
@@ -130,38 +169,95 @@ const { compact = false } = Astro.props as { compact?: boolean };
     margin-right: 5px;
     vertical-align: 1px;
   }
-  .chev {
-    flex: none;
-    width: 8px;
-    height: 8px;
-    border-right: 1.5px solid var(--muted);
-    border-bottom: 1.5px solid var(--muted);
-    transform: rotate(45deg) translate(-2px, -2px);
-    transition: transform 0.3s var(--ease);
-    margin-right: 4px;
+
+  /* detail dialog */
+  .pd {
+    width: min(760px, calc(100vw - 32px));
+    max-height: calc(100dvh - 48px);
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: 18px;
+    background: #0c0e0c;
+    color: var(--text);
+    box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.8);
+    overflow: auto;
   }
-  .card[open] .chev {
-    transform: rotate(-135deg);
+  .pd::backdrop {
+    background: rgba(3, 4, 3, 0.72);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
   }
-  .card__more {
-    margin: 0;
-    padding: 0 20px 20px 90px;
+  .pd[open] {
+    animation: pd-in 0.35s var(--ease);
+  }
+  @keyframes pd-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px) scale(0.98);
+    }
+  }
+  .pd__in {
+    position: relative;
+    padding: 22px;
+  }
+  .pd__x {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 1;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid var(--line-strong);
+    background: rgba(7, 8, 7, 0.8);
+    font-size: 20px;
+    line-height: 1;
     color: var(--muted);
-    font-size: 15px;
   }
-  ul.card__more {
-    padding-left: 106px;
+  .pd__x:hover {
+    color: var(--text);
+    border-color: var(--accent);
   }
-  ul.card__more li + li {
-    margin-top: 6px;
+  .pd__viz {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--card);
+    overflow: hidden;
   }
-  .card__more p {
-    margin: 0 0 12px;
+  .pd__text {
+    padding: 18px 4px 2px;
+  }
+  .pd__date {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--faint);
+  }
+  .pd__name {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 6px 0 0;
+    font-weight: 400;
+    font-size: 30px;
+    line-height: 1.15;
+  }
+  .pd__line {
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 16px;
+  }
+  .pd__body {
+    margin: 16px 0 0;
+    font-size: 15.5px;
+    line-height: 1.65;
   }
   .tags {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
+    margin: 16px 0 0;
   }
   .tags span {
     font-family: var(--mono);
@@ -173,66 +269,30 @@ const { compact = false } = Astro.props as { compact?: boolean };
   }
   .go {
     display: flex;
-    gap: 20px;
-    font-size: 14px;
+    flex-wrap: wrap;
+    gap: 8px 22px;
+    margin: 18px 0 0;
+    font-size: 14.5px;
   }
   .go a {
     color: var(--text);
   }
 
-  /* compact (home): two columns, smaller tiles, less padding */
-  .cards--compact {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-    gap: 10px;
+  @media (max-width: 900px) {
+    .pg {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
-  .cards--compact .card__sum {
-    gap: 12px;
-    padding: 12px 14px;
-  }
-  .cards--compact .tile {
-    width: 36px;
-    height: 36px;
-    border-radius: 9px;
-    font-size: 12px;
-  }
-  .cards--compact .card__name {
-    font-size: 17px;
-  }
-  .cards--compact .card__line {
-    font-size: 13px;
-    line-height: 1.4;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .cards--compact .card__more {
-    padding: 0 14px 14px 62px;
-    font-size: 14px;
-  }
-
-  @media (max-width: 600px) {
-    .cards--compact {
+  @media (max-width: 480px) {
+    .pg {
       grid-template-columns: 1fr;
+      gap: 26px;
     }
-    .cards--compact .card__more {
-      padding: 0 14px 14px;
-    }
-    .card__sum {
-      gap: 14px;
+    .pd__in {
       padding: 14px;
     }
-    .tile {
-      width: 42px;
-      height: 42px;
-      font-size: 13px;
-    }
-    .card__name {
-      font-size: 18px;
-    }
-    .card__more {
-      padding: 0 16px 16px;
+    .pd__name {
+      font-size: 25px;
     }
   }
 </style>

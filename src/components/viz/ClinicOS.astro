@@ -1,0 +1,74 @@
+---
+// ClinicOS, simply: the recording and the handwritten script feed the note, and each line of the
+// note gets a verdict from plain code: supported, contradicted or unsupported.
+const rows = [
+  { y: 74, mark: '✓', word: 'supported' },
+  { y: 108, mark: '≠', word: 'contradicted' },
+  { y: 142, mark: '?', word: 'unsupported' },
+];
+const wave = Array.from({ length: 16 }, (_, i) => 4 + Math.abs(Math.sin(i * 1.3) * Math.cos(i * 0.5)) * 18);
+---
+
+<svg class="vz w co" viewBox="0 0 320 200" role="img" aria-label="A recording and a handwritten script are checked against each line of a clinical note, which is marked supported, contradicted or unsupported">
+  <!-- sources -->
+  <g>
+    {wave.map((h, i) => <rect x={22 + i * 4.4} y={66 - h / 2} width="2" height={h} rx="1" class="fill" />)}
+    <text x="22" y="98">recording</text>
+  </g>
+  <g>
+    <rect x="22" y="116" width="70" height="40" rx="3" class="stroke" />
+    <path d="M30 128 q7 -7 14 0 t14 0 t14 0 M30 142 q6 -5 12 0 t12 0" class="stroke thin" />
+    <text x="22" y="172">script</text>
+  </g>
+
+  <!-- flow into the note -->
+  <path d="M96 66 C112 66 112 100 130 100" class="flow" />
+  <path d="M96 136 C112 136 112 100 130 100" class="flow" />
+
+  <!-- the note -->
+  <rect x="130" y="40" width="174" height="124" rx="8" class="stroke" />
+  <text x="142" y="56" class="faint">note</text>
+  {rows.map((r, i) => (
+    <g>
+      <rect x="142" y={r.y - 3} width={i === 1 ? 46 : 58} height="5" rx="2.5" class="fill soft" />
+      <g class={`v v${i}`}>
+        <circle cx="222" cy={r.y - 1} r="8" class="stroke" />
+        <text x="222" y={r.y + 3} text-anchor="middle" class="mark">{r.mark}</text>
+        <text x="236" y={r.y + 2} class="word">{r.word}</text>
+      </g>
+    </g>
+  ))}
+</svg>
+
+<style>
+  .co .v {
+    animation: co-v 6s ease infinite;
+  }
+  .co .v1 {
+    animation-name: co-v1;
+  }
+  .co .v2 {
+    animation-name: co-v2;
+  }
+  .mark {
+    font-size: 11px;
+  }
+  .word {
+    font-size: 7.5px;
+  }
+  @keyframes co-v {
+    0%, 12% { opacity: 0; }
+    20%, 90% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  @keyframes co-v1 {
+    0%, 32% { opacity: 0; }
+    40%, 90% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  @keyframes co-v2 {
+    0%, 52% { opacity: 0; }
+    60%, 90% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+</style>

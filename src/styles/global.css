@@ -338,3 +338,53 @@ a.leader:hover .leader__fill {
 .astro-code {
   background-color: var(--card) !important;
 }
+
+/* ── project pictures (src/components/viz) ─────────── */
+/* each is a 320×200 SVG; it only animates while .on (set when on screen, see ProjectCards) */
+.vz {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+}
+.vz text {
+  font-family: var(--mono);
+  font-size: 9px;
+  fill: var(--muted);
+}
+.vz .hi { fill: var(--text); }
+.vz .ac { fill: var(--accent-ink); }
+.vz .dim { fill: var(--faint); }
+.vz .am { fill: #d39b2a; }
+.vz .bad { fill: #e5484d; }
+.vz .box { fill: rgba(255, 255, 255, 0.03); stroke: var(--line-strong); }
+.vz .ln { fill: none; stroke: var(--line-strong); }
+/* the plain white line drawings (.vz.w) */
+.vz.w text { fill: rgba(236, 238, 234, 0.78); font-size: 9px; }
+.vz.w .faint { fill: var(--faint); }
+.vz .stroke { fill: none; stroke: rgba(236, 238, 234, 0.72); stroke-width: 1.2; }
+.vz .stroke.thin { stroke-width: 0.9; opacity: 0.7; }
+.vz .fill { fill: rgba(236, 238, 234, 0.82); }
+.vz .fill.soft { fill: rgba(236, 238, 234, 0.28); }
+.vz .flow {
+  fill: none;
+  stroke: rgba(236, 238, 234, 0.55);
+  stroke-width: 1.2;
+  stroke-dasharray: 2 5;
+  animation: vz-flow 1.1s linear infinite;
+}
+@keyframes vz-flow {
+  to { stroke-dashoffset: -7; }
+}
+.vz:not(.on),
+.vz:not(.on) * {
+  animation-play-state: paused !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  /* no motion: every picture shows its finished state */
+  .vz,
+  .vz * {
+    animation: none !important;
+  }
+}
