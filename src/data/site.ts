@@ -20,6 +20,7 @@ export const profile = {
     email: 'ldharwal2003@gmail.com',
     github: 'https://github.com/lakshya-dharwal',
     linkedin: 'https://www.linkedin.com/in/lakshyadharwal',
+    x: 'https://x.com/LakshyaDharwal',
     resume: '/resume.pdf',
   },
 };
