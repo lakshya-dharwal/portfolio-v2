@@ -1,0 +1,96 @@
+---
+// The MTAP reviewer's one finding, simply: the full model's ROC curve (AUC 0.97) and the curve
+// without the 9p21 neighbourhood (0.78). Smooth stand-in curves whose area matches each reported
+// AUC (y = 1 − (1 − x)^k has area k/(k+1)); the two numbers are the project's.
+const S = 128;
+const X = 24, Y = 36;
+const curve = (auc: number) => {
+  const k = auc / (1 - auc);
+  return Array.from({ length: 61 }, (_, i) => {
+    const f = i / 60;
+    const t = 1 - Math.pow(1 - f, k);
+    return `${i ? 'L' : 'M'}${(X + f * S).toFixed(1)} ${(Y + S - t * S).toFixed(1)}`;
+  }).join(' ');
+};
+---
+
+<svg class="vz w mt" viewBox="0 0 320 200" role="img" aria-label="Two ROC curves: the full model at AUC 0.97 and the model without the 9p21 neighbourhood at 0.78">
+  <path d={`M${X} ${Y} V${Y + S} H${X + S}`} class="stroke thin" />
+  <path d={`M${X} ${Y + S} L${X + S} ${Y}`} class="chance" />
+  <path d={curve(0.7751)} pathLength="1" class="c ab" />
+  <path d={curve(0.9716)} pathLength="1" class="c fu" />
+
+  <g class="n1">
+    <path d="M178 62 H196" class="key" />
+    <text x="204" y="66">all features</text>
+    <text x="178" y="92" class="big">0.97</text>
+  </g>
+  <g class="n2">
+    <path d="M178 120 H196" class="key dash" />
+    <text x="204" y="124">without 9p21</text>
+    <text x="178" y="150" class="big">0.78</text>
+  </g>
+  <text x="178" y="180" class="faint">ROC-AUC</text>
+</svg>
+
+<style>
+  .chance {
+    stroke: rgba(236, 238, 234, 0.18);
+    stroke-dasharray: 2 4;
+  }
+  .c {
+    fill: none;
+    stroke: rgba(236, 238, 234, 0.9);
+    stroke-width: 1.8;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+  .ab {
+    stroke: rgba(236, 238, 234, 0.45);
+    stroke-dasharray: 0.02 0.015;
+  }
+  .key {
+    stroke: rgba(236, 238, 234, 0.9);
+    stroke-width: 1.8;
+  }
+  .key.dash {
+    stroke: rgba(236, 238, 234, 0.45);
+    stroke-dasharray: 3 2;
+  }
+  .mt .big {
+    font-size: 22px;
+    fill: var(--text);
+  }
+  .fu {
+    animation: mt-draw 6s ease-out infinite;
+  }
+  .ab {
+    animation: mt-fade 6s ease infinite;
+  }
+  .n1 {
+    animation: mt-n1 6s ease infinite;
+  }
+  .n2 {
+    animation: mt-n2 6s ease infinite;
+  }
+  @keyframes mt-draw {
+    0%, 4% { stroke-dashoffset: 1; opacity: 1; }
+    30%, 92% { stroke-dashoffset: 0; opacity: 1; }
+    100% { stroke-dashoffset: 0; opacity: 0; }
+  }
+  @keyframes mt-fade {
+    0%, 38% { opacity: 0; }
+    52%, 92% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  @keyframes mt-n1 {
+    0%, 20% { opacity: 0; }
+    30%, 92% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  @keyframes mt-n2 {
+    0%, 46% { opacity: 0; }
+    56%, 92% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+</style>

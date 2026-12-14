@@ -1,0 +1,40 @@
+---
+// The picture for a project. Where the project has a real UI we could capture, it's that UI:
+// a screenshot of the live site or the app running locally, or the project's own demo GIF.
+// Where there's no UI to show yet, a small white line animation of what it does.
+import ClinicOS from './ClinicOS.astro';
+import Socket from './Socket.astro';
+import MedAssist from './MedAssist.astro';
+import Mtap from './Mtap.astro';
+import Fda from './Fda.astro';
+
+const shots: Record<string, { src: string; alt: string }> = {
+  medcontext: { src: '/stuff/medcontext.gif', alt: 'MedContext console: a new penicillin allergy arrives and the medication review that relied on the allergy record is flagged stale' },
+  melodical: { src: '/stuff/melodical.jpg', alt: 'Melodical player: the current chord shown large, the song sections along a timeline, and the chord tiles below' },
+  briefly: { src: '/stuff/briefly.jpg', alt: 'Briefly landing page: a sample creator card with a match score and the reasons behind it' },
+  corridor: { src: '/stuff/corridor.jpg', alt: 'Corridor briefing for a route: a grid showing estimated blood oxygen at altitude' },
+  'drug-detective': { src: '/stuff/drug-detective.jpg', alt: 'Drug Detective search page: enter a disease to get ranked repurposing candidates' },
+  snipgen: { src: '/stuff/snipgen.jpg', alt: 'SnipGen home page: search a gene to design CRISPR guide RNAs' },
+};
+const anim = { clinicos: ClinicOS, socket: Socket, medassist: MedAssist, mtap: Mtap, fda: Fda } as const;
+
+const { id, eager = false } = Astro.props as { id: string; eager?: boolean };
+const shot = shots[id];
+const C = anim[id as keyof typeof anim];
+---
+
+{shot ? (
+  <img class="shot" src={shot.src} alt={shot.alt} loading={eager ? 'eager' : 'lazy'} decoding="async" />
+) : (
+  C && <C />
+)}
+
+<style>
+  .shot {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    object-position: top left;
+  }
+</style>

@@ -1,0 +1,66 @@
+---
+// MedAssist Edge, simply: device manuals on a laptop with no internet; a question pulls from the
+// manuals and the answer comes back as diagnosis, steps and gaps.
+const parts = [
+  { y: 82, w: 56, label: 'diagnosis' },
+  { y: 104, w: 70, label: 'steps' },
+  { y: 126, w: 44, label: 'gaps' },
+];
+---
+
+<svg class="vz w ma" viewBox="0 0 320 200" role="img" aria-label="Device manuals feed an offline assistant on a laptop, which answers with diagnosis, steps and gaps">
+  <!-- manuals -->
+  <g>
+    <rect x="22" y="70" width="44" height="58" rx="3" class="stroke" />
+    <rect x="30" y="64" width="44" height="58" rx="3" class="stroke thin" />
+    <rect x="38" y="58" width="44" height="58" rx="3" class="stroke thin" />
+    <text x="22" y="146">manuals</text>
+  </g>
+
+  <path d="M90 96 H126" class="flow" />
+
+  <!-- laptop -->
+  <rect x="130" y="48" width="164" height="104" rx="6" class="stroke" />
+  <path d="M116 152 H308 L300 162 H124 Z" class="stroke" />
+  {parts.map((p, i) => (
+    <g class={`p p${i}`}>
+      <text x="144" y={p.y + 4}>{p.label}</text>
+      <rect x="206" y={p.y} width={p.w} height="5" rx="2.5" class="fill soft" />
+    </g>
+  ))}
+
+  <!-- no internet -->
+  <g class="off">
+    <path d="M250 32 a14 14 0 0 1 20 0 M254 37 a8 8 0 0 1 12 0" class="stroke thin" />
+    <circle cx="260" cy="41" r="1.4" class="fill" />
+    <path d="M249 44 L271 27" class="stroke" />
+    <text x="278" y="38" class="faint">offline</text>
+  </g>
+</svg>
+
+<style>
+  .p {
+    animation: ma-p0 6s ease infinite;
+  }
+  .p1 {
+    animation-name: ma-p1;
+  }
+  .p2 {
+    animation-name: ma-p2;
+  }
+  @keyframes ma-p0 {
+    0%, 14% { opacity: 0; transform: translateY(4px); }
+    22%, 90% { opacity: 1; transform: none; }
+    100% { opacity: 0; }
+  }
+  @keyframes ma-p1 {
+    0%, 30% { opacity: 0; transform: translateY(4px); }
+    38%, 90% { opacity: 1; transform: none; }
+    100% { opacity: 0; }
+  }
+  @keyframes ma-p2 {
+    0%, 46% { opacity: 0; transform: translateY(4px); }
+    54%, 90% { opacity: 1; transform: none; }
+    100% { opacity: 0; }
+  }
+</style>
