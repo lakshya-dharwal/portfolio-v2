@@ -1,0 +1,236 @@
+---
+title: "A foundation model for space medicine"
+date: 2026-12-29
+summary: "NASA's BridgeRNA, the problem with biological generalization, and what happens when you read the benchmarks instead of the announcement."
+kind: Model notes
+source:
+  label: "NASA Launches Foundation Model to Support Medical Research · NASA Science"
+  url: https://science.nasa.gov/science-research/biological-foundation-model-open-source/
+---
+
+import PaperImage from '../../components/figures/PaperImage.astro';
+import MaskRecovery from '../../components/figures/bridgerna/MaskRecovery.astro';
+import SurvivalSplit from '../../components/figures/bridgerna/SurvivalSplit.astro';
+import OrthologBridge from '../../components/figures/bridgerna/OrthologBridge.astro';
+import CrossSpecies from '../../components/figures/bridgerna/CrossSpecies.astro';
+
+One of the fundamental problems in space medicine is that we don't have enough humans in space.
+
+Conventional medical research can involve thousands of patients across multiple hospitals. Human spaceflight research operates with remarkably small populations, expensive experiments and limited opportunities to collect data.
+
+<PaperImage
+  n="01"
+  title="What a spaceflight experiment often looks like instead of a patient."
+  kind="Photograph"
+  src="/writing/bridgerna/organ-chip.jpg"
+  alt="A gloved hand holding a small transparent organ-on-a-chip device, about the size of a USB stick, with channels running through it."
+  width={1400}
+  height={934}
+  caption="A tissue chip of the kind flown in NASA's AVATAR investigation, which uses organ chips to study radiation and microgravity on human tissue. When you can't fly a thousand people, you fly a few chips, a few mice, and a handful of astronauts. Image: Josh Valcarcel / NASA."
+/>
+
+So when NASA released [BridgeRNA](https://science.nasa.gov/science-research/biological-foundation-model-open-source/), an open-source biological foundation model, on December 1, 2026, I was interested in what the approach could mean for space medicine.
+
+Could we compensate for the scarcity of human spaceflight data by learning from biology on Earth?
+
+And how much of that knowledge would actually translate?
+
+There's no paper yet — the model card says the manuscript is in preparation. But NASA released the weights, the code and, unusually, the saved numerical results of eleven benchmarks. So this post is less "paper notes" and more what I found when I stopped reading the announcement and started reading the CSVs.
+
+Some of it is more impressive than the press release. Some of it is less.
+
+## Beyond language models
+
+We've become accustomed to discussing foundation models in the context of language.
+
+But language is only one type of data from which a model can learn meaningful relationships.
+
+BridgeRNA operates on gene expression.
+
+An interesting distinction here is that DNA tells us what genetic instructions an organism possesses, whereas gene expression tells us which instructions are being used.
+
+A neuron and a muscle cell contain essentially the same genetic information while performing entirely different functions. Their patterns of gene expression help explain why.
+
+BridgeRNA learns these patterns from human and mouse biological samples, including data collected through spaceflight experiments. NASA trained it on its Open Science Data Repository, NIH's Gene Expression Omnibus processed through ARCHS4, and other public datasets.
+
+<PaperImage
+  n="02"
+  title="Nearly a million samples, arranged by what their genes were doing."
+  kind="From NASA"
+  src="/writing/bridgerna/embeddings.jpg"
+  alt="A dark field scattered with thousands of faint coloured filaments and clusters, forming a rough sphere — a projection of gene-expression embeddings coloured by tissue type."
+  width={1600}
+  height={900}
+  caption="Every speck is one biological sample, placed by the 512-number summary BridgeRNA writes for it and coloured by tissue. The structure in the picture is the claim: samples that do similar biological things end up near each other, across experiments that were never designed to be compared. Image: Walter Alvarado / NASA."
+/>
+
+The idea is to learn a sufficiently useful representation of biology that can then be adapted to multiple research problems. Cancer survival prediction, drug sensitivity, gene classification, and potentially understanding physiological responses to spaceflight.
+
+One model. Several substantially different biological questions.
+
+## The size of a model
+
+The headline result involves deliberately removing 70% of the gene-expression measurements from tumour profiles and asking BridgeRNA to reconstruct the missing values.
+
+Even with most of the data removed, the correlation between predicted and measured expression stayed close to 0.90. It also beat a competing model that NASA described as more than three times its size.
+
+Both of those statements are true. I checked them against the saved results, and the numbers reproduce exactly: 0.899 at 70% masking, from a 45.6-million-parameter model, against [BulkFormer](https://github.com/nasa/BridgeRNA/tree/main/benchmarks/imputation) at 147 million.
+
+Then I looked at the third line in the file.
+
+<MaskRecovery />
+
+NASA's own benchmark includes a baseline that does no modelling at all. For each gene, predict its average value across the training set. Ignore the sample completely. That scores **0.81** — and because it never reads the sample, it scores 0.81 whether you hide 15% of the genes or all of them.
+
+This doesn't make BridgeRNA's result uninteresting. Holding 0.90 while the comparable transformer collapses to 0.02 is a real difference, and the gap at 90% masking is where the model clearly earns its keep or doesn't.
+
+But it changes the sentence I'd write. "Nearly 0.90 with 70% of the data removed" sounds like near-perfect recovery. "About 0.09 of correlation above a baseline that ignores the sample" is the same fact, and it's the version that tells you how much the model actually contributed.
+
+I'd also flag something the repository itself is honest about and the announcement isn't: the two models score over different gene vocabularies — 15,165 genes against 20,010. The benchmark's own notes say native-vocabulary comparisons use different target universes. So the dramatic gap between the two curves is doing less work than it appears to, and the flat line is doing more.
+
+I came out of the ESM3 paper asking whether a 70× increase in parameters buys 70× the biology. This is the same question from the other side. A smaller model beat a larger one here, which is genuinely interesting — but the most informative line on the chart belongs to no model at all.
+
+An average performance metric can conceal some particularly interesting biology. So can a comparison that only includes other neural networks.
+
+## When does a benchmark become medicine?
+
+Another experiment evaluated BridgeRNA's ability to predict cancer patient survival risk. Across 32 cancer types, the model outperformed at least one of two competing prediction methods in 21, and both methods in eight.
+
+That reproduces too. I counted 21 of 32 in the saved per-cancer file.
+
+But the same folder contains the overall score.
+
+<SurvivalSplit />
+
+Running 128 principal components of the same expression data through the same prediction head does slightly better than the foundation model's embedding. So does raw expression, depending on the head. The differences are small — a hundredth of a c-index, well inside the noise of this kind of comparison — which is precisely the point. After training on nearly a million samples, the learned 512-number representation is about as good as the first 128 directions of ordinary variance.
+
+Both framings are honest. "Beats a comparator in 21 of 32 cancers" and "slightly behind PCA overall" describe the same five-fold cross-validation. The first is a count of wins; the second is the aggregate. You can pick either, and the press release picked the first.
+
+This brought me to a question I keep coming back to.
+
+At what point does a successful medical AI benchmark become a clinically useful technology?
+
+Consider IDx-DR, an autonomous AI system for detecting diabetic retinopathy. Before receiving FDA authorization in 2018, it underwent prospective clinical evaluation involving 900 patients across ten primary care sites.
+
+There is a considerable distance between demonstrating that an algorithm performs well on an existing dataset and establishing that it works reliably in a real clinical environment.
+
+A simplified development pathway might involve internal benchmarking, independent external validation, prospective clinical evaluation, demonstration of clinical utility, regulatory authorization where applicable, and continued monitoring after deployment.
+
+Not every research model needs to walk that entire path. A model used to generate research hypotheses serves a different purpose from one used to make clinical decisions, and NASA's model card is explicit that BridgeRNA is the former: research representations only, not a clinical diagnostic, not a validated batch-correction system, not a causal pathway assay.
+
+Its value as a research tool could be substantial without it ever becoming a clinical product.
+
+But we shouldn't confuse promising cancer benchmarks with demonstrated capabilities in protecting astronaut health.
+
+## Why mice?
+
+While reading about the training data, I found myself going down a slightly different rabbit hole.
+
+Why mice?
+
+Why not rabbits, pigs or monkeys?
+
+And when we discover something in a mouse, how confidently can we expect that discovery to translate to humans?
+
+<PaperImage
+  n="05"
+  title="The other research population."
+  kind="Photograph"
+  src="/writing/bridgerna/rodent.jpg"
+  alt="An astronaut floating inside the International Space Station, holding a transparent rodent transfer container while moving mice into the station's Rodent Habitat."
+  width={933}
+  height={1400}
+  caption="NASA astronaut Nick Hague transferring mice into the station's Rodent Habitats for Rodent Research-12, which studied antibody production in space. Most of what we know about mammalian biology in spaceflight, we know from animals like these. Image: Christina Koch / NASA."
+/>
+
+Mice are useful because of a combination of shared mammalian biology, short reproductive cycles, established genetic engineering techniques and decades of accumulated experimental knowledge. Other animals offer different advantages — pigs for cardiovascular work, because of anatomical similarity; nonhuman primates for certain neurological questions.
+
+The choice of organism depends on the biological question.
+
+The figure often quoted is that virtually all mouse genes have a human counterpart. That comes from the Mouse Genome Informatics summaries of the comparative work, not from the 2002 *Nature* mouse genome paper itself, which reports large-scale synteny across most of the genomes and sequence orthology covering less than half of them.
+
+Either way, it isn't a 99% probability that an experimental finding will translate. Genes can be conserved while their regulation, expression and interactions differ considerably between species.
+
+One example of successful translation involves leptin, a hormone associated with appetite regulation. Experiments in leptin-deficient mice helped establish a mechanism connecting leptin deficiency with severe obesity, and in 1999 researchers reported a successful response to leptin treatment in a child with congenital leptin deficiency.
+
+In that case, the underlying mechanism translated. That doesn't mean leptin is an effective treatment for ordinary obesity, nor that every observation in mice will behave similarly in humans.
+
+And this is where things become interesting for BridgeRNA, because of how a mouse sample actually enters the model.
+
+<OrthologBridge />
+
+There's no species embedding. Mouse genes are mapped through one-to-one human orthologs into a single fixed vocabulary, and anything without a clean partner is dropped before the model ever sees the sample.
+
+So the bridge in the name is built out of genes that already share a name. Which made me want to know what happens to the biology that doesn't.
+
+## A map of where it fails
+
+In the first draft of this post, I wrote that I'd like to see a controlled comparison of human-only against mixed-species training, and a map of which biological pathways benefit from cross-species learning and which don't.
+
+Then I found that NASA had run a version of it and published the result.
+
+<CrossSpecies />
+
+They compared human temporal-lobe epilepsy against a mouse model of the same disease, across 50 pathway scores at three stages of disease.
+
+Within the mouse data, BridgeRNA's read of the biology agrees well with standard pathway analysis of the same samples. The model is doing something coherent.
+
+Between species, there's nothing. Every estimate of human-mouse agreement is negative, which looks dramatic until you read the intervals — they all cross zero, and the corrected p-values in NASA's file sit around 0.87.
+
+So the result isn't "the species disagree." It's "on this disease, with these samples, no correspondence is detectable in either direction." On a handful of samples per group, that's roughly what you'd expect, and it's worth saying out loud rather than quietly.
+
+I find this the most valuable thing in the entire benchmark suite, and it's the part no coverage of the release mentions.
+
+Perhaps the most useful outcome of a cross-species foundation model wouldn't be a single number for mouse-to-human generalization, but exactly this: a growing map of where the bridge carries weight and where it doesn't. For space medicine, where human experimental data is particularly limited, that distinction could matter enormously.
+
+Right now the map has one pin in it, and the pin says "not here."
+
+## Giving data a new life
+
+Walter Alvarado, the creator of BridgeRNA, described the model as giving data a new life.
+
+I particularly liked that description.
+
+Scientific experiments are usually designed around specific questions. A researcher investigates the effects of microgravity on muscle tissue. Another studies radiation exposure. Another investigates changes in immune function.
+
+Each experiment produces data interpreted within the context of its original research question.
+
+But what happens when we look at these experiments collectively? Could relationships exist between independently conducted studies that were never apparent in isolation?
+
+The experiments haven't changed. Our ability to interrogate them has.
+
+Of course, combining biological datasets introduces its own problem. Different laboratories use different protocols, measurement technologies and sample preparation techniques. A model can learn the differences between laboratories instead of the differences between biological conditions.
+
+NASA's team clearly knows this. What impressed me most in the repository isn't a result at all — it's a column. In the drug-discovery benchmark, every dataset is labelled with its pretraining status: `confirmed unseen`, `confirmed seen`, `confirmed partial exposure`. Datasets the model had already encountered are kept in the analysis and marked as leaked, rather than quietly dropped.
+
+I've read plenty of machine learning papers that don't do this. It's a small thing that tells you a lot about how seriously to take the rest.
+
+## Coming back to space medicine
+
+As humans prepare for longer missions, our ability to understand individual physiological responses becomes increasingly important. Muscle atrophy, bone loss, cardiovascular adaptation, immune dysfunction and radiation exposure are already significant research problems — made harder by the fact that different astronauts may respond differently to the same environment.
+
+In my first draft I wrote that I'd like to see an experiment that holds out spaceflight data entirely and tests whether the model can predict biological responses there, rather than judging it on terrestrial cancer datasets.
+
+NASA did that one too, and I'd missed it.
+
+The drug-discovery benchmark runs terrestrial discovery through to spaceflight validation for three of NASA's actual problems — radiation, bone loss and muscle atrophy — ending on flight-versus-ground comparisons from the Open Science Data Repository, most of them marked `confirmed unseen`. The sample sizes are tiny, six per stratum in places. The authors label it as hypothesis generation, and the compounds it surfaces as "experimental hypotheses, not validated therapeutic recommendations."
+
+Which is the right label. But it's a much more direct attempt at the space-medicine question than the cancer benchmarks that got the coverage.
+
+BridgeRNA isn't an isolated initiative, either. NASA has now released Prithvi for Earth science, Surya for heliophysics, a Lunar foundation model, and this one — the first of the four built in-house rather than with IBM. The common thread is decades of scientific archives and the possibility of extracting more from them through machine learning.
+
+We may not be able to dramatically increase the number of humans participating in spaceflight experiments anytime soon.
+
+But perhaps we can become considerably better at learning from the experiments we've already conducted.
+
+What I'd want next is simple enough to ask for and hard to do: more pins in that map. Run the cross-species comparison on muscle, on bone, on immune function, with enough samples to tell a real negative from an undersampled one. Publish where the bridge holds and where it breaks.
+
+A foundation model that tells us honestly which parts of a mouse we can trust would be more useful to space medicine than one that scores well on tumours.
+
+---
+
+**Model:** NASA BridgeRNA — [weights](https://huggingface.co/nasa-compbio/NASA-BridgeRNA-Foundation-Model), [code and benchmarks](https://github.com/nasa/BridgeRNA), [visualization portal](https://visualization.osdr.nasa.gov/bridgerna/). Apache 2.0. Manuscript in preparation; nothing here has been peer reviewed.
+
+All figures above were built from the saved result files in NASA's benchmark suite. Any mistakes in reading them are mine.
+
+*Also referenced: Mouse Genome Sequencing Consortium, [Initial sequencing and comparative analysis of the mouse genome](https://doi.org/10.1038/nature01262), Nature (2002) · Farooqi et al., Effects of recombinant leptin therapy in a child with congenital leptin deficiency, NEJM (1999) · Abràmoff et al., Pivotal trial of an autonomous AI-based diagnostic system for detection of diabetic retinopathy in primary care offices, npj Digital Medicine (2018).*
