@@ -9,7 +9,7 @@ const HUMAN = ['TP53', 'MYOD1', 'IL6', 'SOD2', 'ACTA1', 'dropped'];
 ---
 
 <Fig
-  n="06"
+  n="05"
   title="Where the bridge actually is."
   kind="How it works"
   caption="A mouse sample doesn't arrive as mouse data. Mouse genes are converted to TPM with mouse exon lengths, then mapped through <b>one-to-one human orthologs</b> into one fixed vocabulary of 15,165 human genes. Anything without a clean one-to-one partner doesn't make the trip. There is <b>no species embedding</b>: once a sample is inside, the model has no token telling it which animal this came from. That's an elegant design, and it's also why the cross-species question is sharp — whatever the model learns about mouse-to-human translation, it has to learn through genes that already line up by name."
