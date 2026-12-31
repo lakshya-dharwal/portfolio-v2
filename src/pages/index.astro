@@ -18,7 +18,10 @@ const { links } = profile;
     <p class="hi rv">Hi, I'm</p>
     <h1 class="name rv">{profile.name}<span class="beat" aria-hidden="true"></span></h1>
     <p class="now rv">
-      {profile.role}. Building at {profile.now.map((n, i) => (<><a class="hl" href={n.url} target="_blank" rel="noopener">{n.name}</a>{i < profile.now.length - 2 ? ', ' : i === profile.now.length - 2 ? ' and ' : '.'}</>))}
+      {profile.role}. Currently at {profile.now.map((n, i) => (<><a class="hl" href={n.url} target="_blank" rel="noopener">{n.name}</a>{i < profile.now.length - 2 ? ', ' : i === profile.now.length - 2 ? ' and ' : '.'}</>))}
+    </p>
+    <p class="prev rv">
+      Previously at {profile.prev.map((n, i) => (<><a class="hl" href={n.url} target="_blank" rel="noopener">{n.name}</a>{i < profile.prev.length - 2 ? ', ' : i === profile.prev.length - 2 ? ' and ' : '.'}</>))}
     </p>
 
     <div class="fig1"><WorldPlate /></div>
@@ -158,6 +161,11 @@ const { links } = profile;
     margin: 18px 0 0;
     font-size: 17px;
     color: var(--muted);
+  }
+  .prev {
+    margin: 6px 0 0;
+    font-size: 14px;
+    color: var(--faint);
   }
   .hl {
     color: var(--text);

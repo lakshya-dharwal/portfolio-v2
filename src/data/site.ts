@@ -3,13 +3,16 @@
 export const profile = {
   name: 'Lakshya Dharwal',
   short: 'LD',
-  role: 'AI engineer for biology and medicine',
+  role: 'AI engineer building intelligent systems',
   now: [
+    { name: 'Main & Machine', url: 'https://www.mainandmachine.com' },
+  ],
+  prev: [
     { name: 'PSView', url: 'https://psview.ai' },
     { name: 'Medtronic LABS', url: 'https://www.medtroniclabs.org' },
   ],
   about:
-    'I build AI systems that read the human body: agentic pipelines that reason over biomedical evidence, genomic tools that settle ambiguous clinical calls, and medical devices taken from concept through patent. I like work where the science has to hold up and the engineering has to ship.',
+    'I build intelligent systems, from autonomous agents to scientific software. My work spans biology, healthcare, recruiting, and applied AI.',
   education: {
     degree: 'B.S.E. Biomedical Engineering',
     school: 'Arizona State University',
@@ -42,8 +45,8 @@ export const places = [
   { city: 'Jaipur', when: '2024', lat: 26.91, lon: 75.79, what: 'Jaipur Foot', note: 'Prosthetic sockets, refined with patients in the field.' },
   { city: 'Tempe', when: '2025', lat: 33.43, lon: -111.94, bow: 0.12, what: 'Arizona State University', note: 'Biomedical engineering degree, and the NASA ultrasound capstone.' },
   { city: 'San Francisco', when: '2026', lat: 37.77, lon: -122.42, what: 'PSView', note: 'AI engineering at PSView.' },
-  { city: 'Bangalore', when: '2026', lat: 12.97, lon: 77.59, bow: 0.3, what: 'Medtronic LABS', note: 'Building AI for community health at Medtronic LABS.' },
-  { city: 'New York', when: 'Now', lat: 40.71, lon: -74.01, bow: -0.2, what: 'Home base', note: 'Where I am now.' },
+  { city: 'Bangalore', when: '2026', lat: 12.97, lon: 77.59, bow: 0.3, what: 'Medtronic LABS', note: 'Built AI for community health at Medtronic LABS.' },
+  { city: 'New York', when: 'Now', lat: 40.71, lon: -74.01, bow: -0.2, what: 'Main & Machine', note: 'AI engineering at Main & Machine.' },
 ];
 
 export type Job = {
@@ -59,13 +62,21 @@ export type Job = {
 
 export const work: Job[] = [
   {
-    org: 'PSView',
+    org: 'Main & Machine',
     tag: 'Current',
+    mark: 'MM',
+    role: 'AI Engineer',
+    line: 'Practical AI and automation for small businesses.',
+    dates: 'Dec 2026 –',
+    current: true,
+  },
+  {
+    org: 'PSView',
+    tag: 'Recent',
     mark: 'PS',
     role: 'AI Engineer',
-    line: 'Building AI products in San Francisco.',
-    dates: '2026 –',
-    current: true,
+    line: 'Built AI products in San Francisco.',
+    dates: '2026',
   },
   {
     org: 'Medtronic LABS',
@@ -74,7 +85,6 @@ export const work: Job[] = [
     role: 'AI/ML Intern',
     line: 'Offline-first OCR and AI for community health programs.',
     dates: 'Aug – Nov 2026',
-    current: true,
   },
   {
     org: 'NASA × Arizona State University',
