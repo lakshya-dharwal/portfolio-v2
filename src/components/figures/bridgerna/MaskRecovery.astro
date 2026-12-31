@@ -1,0 +1,235 @@
+---
+// Fig: masked-expression reconstruction across six masking ratios, from NASA's own
+// imputation benchmark (benchmarks/imputation/results/summary_results.csv, Pearson means
+// over three mask seeds). The point of the figure is the flat line: a constant
+// train-set gene mean scores 0.81 no matter how much you hide.
+import Fig from '../Fig.astro';
+
+const R = [0.15, 0.3, 0.5, 0.7, 0.9, 1.0];
+const S = {
+  bridge: [0.9555, 0.9523, 0.9391, 0.8992, 0.678, 0.0517],
+  bulk: [0.9085, 0.6823, 0.2803, 0.0164, 0.0068, null],
+  mean: [0.8115, 0.8117, 0.8116, 0.8116, 0.8117, 0.8117],
+};
+const X0 = 62, X1 = 612, Y0 = 44, Y1 = 250;
+const x = (r: number) => X0 + ((r - 0.15) / 0.85) * (X1 - X0);
+const y = (v: number) => Y1 - v * (Y1 - Y0);
+const path = (vals: (number | null)[]) =>
+  vals
+    .map((v, i) => (v === null ? null : `${v === null ? '' : ''}${x(R[i])},${y(v)}`))
+    .filter(Boolean)
+    .map((p, i) => (i === 0 ? `M${p}` : `L${p}`))
+    .join(' ');
+const pct = (r: number) => `${Math.round(r * 100)}%`;
+---
+
+<Fig
+  n="03"
+  title="Hide most of a tumour's genes. Who can guess them back?"
+  caption="Correlation between predicted and measured expression on 1,000 held-out TCGA tumours, averaged over three masking seeds. <b>BridgeRNA holds 0.90 with 70% of genes hidden</b> — the number in NASA's announcement — while the larger BulkFormer-147M falls apart. But the dashed line is the one I keep looking at: predicting each gene's average value across the training set, ignoring the sample entirely, scores 0.81 at <i>every</i> masking ratio. Read the gap against that, not against zero. Numbers from NASA's own <a class='u' href='https://github.com/nasa/BridgeRNA/tree/main/benchmarks/imputation' target='_blank' rel='noopener'>imputation benchmark</a>; the repo notes the two models score over different gene vocabularies (15,165 vs 20,010), so the comparison between them is looser than it looks."
+>
+  <div class="mr" data-mr data-i="3">
+    <svg viewBox="0 0 640 300" role="img" aria-label="Correlation against masking ratio. BridgeRNA: 0.96, 0.95, 0.94, 0.90, 0.68, 0.05. BulkFormer-147M: 0.91, 0.68, 0.28, 0.02, 0.01. Gene-mean baseline: 0.81 throughout.">
+      {[0, 0.25, 0.5, 0.75, 1].map((v) => (
+        <g>
+          <line x1={X0} x2={X1} y1={y(v)} y2={y(v)} class="mr__grid"></line>
+          <text x={X0 - 10} y={y(v) + 4} text-anchor="end" class="t-mono t-faint mr__tick">{v.toFixed(2).replace(/^0/, '')}</text>
+        </g>
+      ))}
+      {R.map((r) => (
+        <text x={x(r)} y={Y1 + 22} text-anchor="middle" class="t-mono t-faint mr__tick">{pct(r)}</text>
+      ))}
+      <text x={X0} y={24} class="t-mono mr__ylab">correlation with the real value</text>
+      <text x={(X0 + X1) / 2} y={292} text-anchor="middle" class="t-mono t-faint mr__tick">share of genes hidden</text>
+
+      <line x1={X0} x2={X1} y1={y(S.mean[0])} y2={y(S.mean[5])} class="mr__base"></line>
+      <text x={X1 - 4} y={y(S.mean[0]) - 9} text-anchor="end" class="t-mono mr__blab">gene-mean baseline · .81</text>
+
+      <path d={path(S.bulk)} class="mr__line mr__line--bulk"></path>
+      <path d={path(S.bridge)} class="mr__line mr__line--bridge"></path>
+
+      {R.map((r, i) => (
+        <g>
+          {S.bulk[i] !== null && <circle cx={x(r)} cy={y(S.bulk[i] as number)} r="4" class="mr__dot mr__dot--bulk" data-dot={i}></circle>}
+          <circle cx={x(r)} cy={y(S.bridge[i])} r="4" class="mr__dot mr__dot--bridge" data-dot={i}></circle>
+        </g>
+      ))}
+
+      <line x1={x(R[3])} x2={x(R[3])} y1={Y0 - 8} y2={Y1} class="mr__cursor" data-cursor></line>
+    </svg>
+
+    <div class="fx-row">
+      <label class="fx-range">
+        <span>Genes hidden <output data-out>70%</output></span>
+        <input type="range" min="0" max="5" step="1" value="3" data-range aria-label="Share of genes hidden" />
+      </label>
+    </div>
+
+    <div class="mr__read" aria-live="polite">
+      <div class="mr__k mr__k--bridge"><b data-v-bridge>.90</b><span>BridgeRNA · 45.6M</span></div>
+      <div class="mr__k mr__k--bulk"><b data-v-bulk>.02</b><span>BulkFormer · 147M</span></div>
+      <div class="mr__k mr__k--mean"><b data-v-mean>.81</b><span>gene mean · no model</span></div>
+    </div>
+    <p class="fx-note" data-note></p>
+  </div>
+</Fig>
+
+<script>
+  import { onView } from '../inview';
+
+  const NOTE = [
+    'The easy end. Everything scores well here, the baseline included.',
+    'BulkFormer has already lost a third of its correlation. BridgeRNA has lost almost nothing.',
+    'Half the genes gone. BridgeRNA is still above the baseline; BulkFormer is below a third of it.',
+    "NASA's headline number. Nearly 0.90 with 70% hidden — and about 0.09 of real correlation above a baseline that does no work at all.",
+    'With 90% hidden BridgeRNA finally drops below the gene mean. The baseline wins here.',
+    'Nothing left to condition on. The model has no sample to read, so it collapses; the baseline is unmoved, because it never read the sample in the first place.',
+  ];
+  const V = {
+    bridge: [0.9555, 0.9523, 0.9391, 0.8992, 0.678, 0.0517],
+    bulk: [0.9085, 0.6823, 0.2803, 0.0164, 0.0068, null] as (number | null)[],
+    mean: [0.8115, 0.8117, 0.8116, 0.8116, 0.8117, 0.8117],
+  };
+  const PCT = ['15%', '30%', '50%', '70%', '90%', '100%'];
+  const X0 = 62, X1 = 612;
+  const fmt = (v: number | null) => (v === null ? '—' : v.toFixed(2).replace(/^0/, ''));
+
+  document.querySelectorAll<HTMLElement>('[data-mr]').forEach((root) => {
+    const range = root.querySelector<HTMLInputElement>('[data-range]')!;
+    const cursor = root.querySelector<SVGLineElement>('[data-cursor]')!;
+    const out = root.querySelector<HTMLOutputElement>('[data-out]')!;
+    const note = root.querySelector<HTMLElement>('[data-note]')!;
+    const cells = {
+      bridge: root.querySelector<HTMLElement>('[data-v-bridge]')!,
+      bulk: root.querySelector<HTMLElement>('[data-v-bulk]')!,
+      mean: root.querySelector<HTMLElement>('[data-v-mean]')!,
+    };
+
+    const draw = (i: number) => {
+      const r = [0.15, 0.3, 0.5, 0.7, 0.9, 1][i];
+      const px = X0 + ((r - 0.15) / 0.85) * (X1 - X0);
+      cursor.setAttribute('x1', String(px));
+      cursor.setAttribute('x2', String(px));
+      out.textContent = PCT[i];
+      cells.bridge.textContent = fmt(V.bridge[i]);
+      cells.bulk.textContent = fmt(V.bulk[i]);
+      cells.mean.textContent = fmt(V.mean[i]);
+      note.textContent = NOTE[i];
+      root.querySelectorAll<SVGCircleElement>('[data-dot]').forEach((d) => {
+        d.classList.toggle('is-on', Number(d.dataset.dot) === i);
+      });
+    };
+
+    range.addEventListener('input', () => draw(Number(range.value)));
+    onView(root, () => {
+      root.classList.add('is-in');
+      draw(3);
+    });
+  });
+</script>
+
+<style>
+  .mr__grid {
+    stroke: var(--line);
+    stroke-width: 1;
+  }
+  .mr__base {
+    stroke: var(--c-amber);
+    stroke-width: 1.5;
+    stroke-dasharray: 5 4;
+    opacity: 0.9;
+  }
+  .mr__blab {
+    fill: var(--c-amber);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+  }
+  .mr__tick {
+    font-size: 11px;
+  }
+  .mr__ylab {
+    fill: var(--faint);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .mr__line {
+    fill: none;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 900;
+    stroke-dashoffset: 900;
+  }
+  .is-in .mr__line {
+    transition: stroke-dashoffset 1.1s var(--ease);
+    stroke-dashoffset: 0;
+  }
+  .mr__line--bridge {
+    stroke: var(--glow);
+  }
+  .mr__line--bulk {
+    stroke: var(--c-str);
+    opacity: 0.75;
+  }
+  .mr__dot {
+    opacity: 0;
+    transition: opacity 0.25s, r 0.25s;
+  }
+  .is-in .mr__dot {
+    opacity: 0.55;
+  }
+  .mr__dot--bridge {
+    fill: var(--glow);
+  }
+  .mr__dot--bulk {
+    fill: var(--c-str);
+  }
+  .is-in .mr__dot.is-on {
+    opacity: 1;
+    r: 5.5;
+  }
+  .mr__cursor {
+    stroke: var(--line-strong);
+    stroke-width: 1;
+    stroke-dasharray: 3 4;
+    transition: x1 0.22s var(--ease), x2 0.22s var(--ease);
+  }
+  .mr__read {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 26px;
+    margin-top: 14px;
+    padding-top: 13px;
+    border-top: 1px dashed var(--line-strong);
+  }
+  .mr__k {
+    display: grid;
+    gap: 1px;
+  }
+  .mr__k b {
+    font-family: var(--mono);
+    font-size: 21px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+  .mr__k span {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  .mr__k--bridge b {
+    color: var(--glow);
+  }
+  .mr__k--bulk b {
+    color: var(--c-str);
+  }
+  .mr__k--mean b {
+    color: var(--c-amber);
+  }
+  .fx-note {
+    margin-top: 10px;
+  }
+</style>

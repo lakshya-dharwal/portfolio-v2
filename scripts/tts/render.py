@@ -39,6 +39,20 @@ SAY = {
     r"\bpLDDT\b": "P L D D T",
     r"\bGPT\b": "G P T",
     r"\bDNA\b": "D N A",
+    r"\bBridgeRNA\b": "Bridge R N A",
+    r"\bRNA\b": "R N A",
+    r"\bARCHS4\b": "arch S four",
+    r"\bTCGA\b": "T C G A",
+    r"\bPCA\b": "P C A",
+    r"\bTPM\b": "T P M",
+    r"\bOSDR\b": "O S D R",
+    r"\bNIH\b": "N I H",
+    r"\bFDA\b": "F D A",
+    r"\bMGI\b": "M G I",
+    r"\bIDx-DR\b": "I D X, D R",
+    r"\bCSVs\b": "C S Vs",
+    r"\bc-index\b": "C index",
+    r"\bBulkFormer\b": "Bulk Former",
 }
 
 GAP_SENTENCE = 0.28

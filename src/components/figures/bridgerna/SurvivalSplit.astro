@@ -1,0 +1,171 @@
+---
+// Fig: the survival benchmark, read two ways. NASA counts how often BridgeRNA beats a
+// comparator per cancer type (21 of 32). The same saved file also has the overall score,
+// where 128 principal components do slightly better.
+// benchmarks/cancer_survival/data/survival_5fold_oof_metrics.csv + ..._representation_comparison.csv
+import Fig from '../Fig.astro';
+
+const OVERALL = [
+  { k: 'bridge', name: 'BridgeRNA · 512-d embedding', mlp: 0.758, lin: 0.7589 },
+  { k: 'pca', name: 'PCA · 128 components', mlp: 0.7638, lin: 0.7615 },
+  { k: 'raw', name: 'Raw expression · all genes', mlp: 0.759, lin: 0.7533 },
+];
+const LO = 0.74, HI = 0.772;
+const BX = 250, BW = 330;
+const w = (v: number) => ((v - LO) / (HI - LO)) * BW;
+---
+
+<Fig
+  n="04"
+  title="Two true sentences about the same benchmark."
+  caption="Five-fold out-of-fold survival prediction across 32 TCGA cancers, from NASA's saved results. <b>Per cancer type</b>, BridgeRNA's embedding beats at least one of the two comparators 21 times — the agency's headline. <b>Overall</b>, 128 principal components of the same expression data score slightly higher than the foundation model, and so does raw expression. Both statements come from the same folder. The per-cancer split also runs the other way: BridgeRNA loses to PCA in 17 of the 32. Note the axis starts at 0.74, so these differences are small; a c-index of 0.5 is a coin flip. Data: <a class='u' href='https://github.com/nasa/BridgeRNA/tree/main/benchmarks/cancer_survival' target='_blank' rel='noopener'>cancer_survival</a>."
+>
+  <div class="sv" data-sv data-head="mlp">
+    <div class="fx-row">
+      <div class="fx-seg" role="group" aria-label="Prediction head">
+        <button type="button" data-h="mlp" aria-pressed="true">Cox MLP</button>
+        <button type="button" data-h="lin" aria-pressed="false">Linear Cox</button>
+      </div>
+      <span class="fx-mono t-faint">c-index, fold-aware</span>
+    </div>
+
+    <svg viewBox="0 0 640 196" role="img" aria-label="Overall c-index: BridgeRNA 0.758, PCA-128 0.764, raw expression 0.759 with the Cox MLP head.">
+      {[0.74, 0.75, 0.76, 0.77].map((v) => (
+        <g>
+          <line x1={BX + w(v)} x2={BX + w(v)} y1="18" y2="150" class="sv__grid"></line>
+          <text x={BX + w(v)} y="168" text-anchor="middle" class="t-mono t-faint sv__tick">{v.toFixed(2)}</text>
+        </g>
+      ))}
+      {OVERALL.map((m, i) => (
+        <g transform={`translate(0 ${36 + i * 40})`}>
+          <text x={BX - 14} y="5" text-anchor="end" class="t-mono sv__name">{m.name}</text>
+          <rect x={BX} y="-11" width={w(m.mlp)} height="22" rx="4" class={`sv__bar sv__bar--${m.k}`} data-bar={m.k}></rect>
+          <text x={BX + w(m.mlp) + 10} y="5" class="t-mono sv__val" data-val={m.k}>{m.mlp.toFixed(3)}</text>
+        </g>
+      ))}
+      <text x={BX} y="188" class="t-mono t-faint sv__tick">axis starts at 0.74 — the whole range shown is 0.03 wide</text>
+    </svg>
+
+    <div class="sv__split">
+      <div class="sv__row">
+        <span class="sv__lab">BridgeRNA beats at least one comparator</span>
+        <span class="sv__pips">{Array.from({ length: 32 }, (_, i) => <i class={i < 21 ? 'on' : ''}></i>)}</span>
+        <b>21/32</b>
+      </div>
+      <div class="sv__row">
+        <span class="sv__lab">BridgeRNA beats PCA-128</span>
+        <span class="sv__pips">{Array.from({ length: 32 }, (_, i) => <i class={i < 15 ? 'on sv__pip--half' : ''}></i>)}</span>
+        <b>15/32</b>
+      </div>
+    </div>
+  </div>
+</Fig>
+
+<script>
+  const D = {
+    mlp: { bridge: 0.758, pca: 0.7638, raw: 0.759 },
+    lin: { bridge: 0.7589, pca: 0.7615, raw: 0.7533 },
+  };
+  const LO = 0.74, HI = 0.772, BW = 330;
+
+  document.querySelectorAll<HTMLElement>('[data-sv]').forEach((root) => {
+    const set = (head: 'mlp' | 'lin') => {
+      root.dataset.head = head;
+      root.querySelectorAll<HTMLButtonElement>('[data-h]').forEach((b) =>
+        b.setAttribute('aria-pressed', String(b.dataset.h === head)),
+      );
+      (Object.keys(D[head]) as Array<keyof (typeof D)['mlp']>).forEach((k) => {
+        const v = D[head][k];
+        const width = ((v - LO) / (HI - LO)) * BW;
+        root.querySelector<SVGRectElement>(`[data-bar="${k}"]`)?.setAttribute('width', String(width));
+        const t = root.querySelector<SVGTextElement>(`[data-val="${k}"]`);
+        if (t) {
+          t.setAttribute('x', String(250 + width + 10));
+          t.textContent = v.toFixed(3);
+        }
+      });
+    };
+    root.querySelectorAll<HTMLButtonElement>('[data-h]').forEach((b) =>
+      b.addEventListener('click', () => set(b.dataset.h as 'mlp' | 'lin')),
+    );
+  });
+</script>
+
+<style>
+  .sv__grid {
+    stroke: var(--line);
+  }
+  .sv__tick {
+    font-size: 11px;
+  }
+  .sv__name {
+    font-size: 12.5px;
+    fill: var(--muted);
+  }
+  .sv__bar {
+    transition: width 0.4s var(--ease);
+  }
+  .sv__bar--bridge {
+    fill: var(--glow);
+    opacity: 0.85;
+  }
+  .sv__bar--pca {
+    fill: var(--c-amber);
+    opacity: 0.85;
+  }
+  .sv__bar--raw {
+    fill: var(--c-str);
+    opacity: 0.7;
+  }
+  .sv__val {
+    font-size: 12.5px;
+    fill: var(--text);
+  }
+  .sv__split {
+    display: grid;
+    gap: 10px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--line-strong);
+  }
+  .sv__row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .sv__lab {
+    font-size: 13.5px;
+    color: var(--muted);
+    flex: 1;
+    min-width: 190px;
+  }
+  .sv__pips {
+    display: inline-flex;
+    gap: 3px;
+  }
+  .sv__pips i {
+    width: 7px;
+    height: 14px;
+    border-radius: 2px;
+    background: var(--line-strong);
+  }
+  .sv__pips i.on {
+    background: var(--glow);
+  }
+  .sv__pips i.sv__pip--half {
+    background: var(--c-amber);
+  }
+  .sv__row b {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+  }
+  @media (max-width: 560px) {
+    .sv__pips i {
+      width: 5px;
+      height: 12px;
+    }
+  }
+</style>

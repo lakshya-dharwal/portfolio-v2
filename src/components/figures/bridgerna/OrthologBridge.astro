@@ -1,0 +1,156 @@
+---
+// Fig: how a mouse sample enters a model with no idea that mice exist. Mouse genes are
+// mapped through one-to-one human orthologs into a fixed 15,165-gene human vocabulary,
+// and there is no species embedding. From the model card and README.
+import Fig from '../Fig.astro';
+
+const MOUSE = ['Trp53', 'Myod1', 'Il6', 'Sod2', 'Acta1', '—'];
+const HUMAN = ['TP53', 'MYOD1', 'IL6', 'SOD2', 'ACTA1', 'dropped'];
+---
+
+<Fig
+  n="06"
+  title="Where the bridge actually is."
+  kind="How it works"
+  caption="A mouse sample doesn't arrive as mouse data. Mouse genes are converted to TPM with mouse exon lengths, then mapped through <b>one-to-one human orthologs</b> into one fixed vocabulary of 15,165 human genes. Anything without a clean one-to-one partner doesn't make the trip. There is <b>no species embedding</b>: once a sample is inside, the model has no token telling it which animal this came from. That's an elegant design, and it's also why the cross-species question is sharp — whatever the model learns about mouse-to-human translation, it has to learn through genes that already line up by name."
+>
+  <div class="ob">
+    <svg viewBox="0 0 640 230" role="img" aria-label="Mouse genes map through one-to-one human orthologs into a shared vocabulary of 15,165 genes; genes without a one-to-one partner are dropped; no species token is added.">
+      <text x="64" y="22" text-anchor="middle" class="t-mono ob__h">MOUSE SAMPLE</text>
+      <text x="320" y="22" text-anchor="middle" class="t-mono ob__h ob__h--mid">ONE-TO-ONE ORTHOLOGS</text>
+      <text x="576" y="22" text-anchor="middle" class="t-mono ob__h">WHAT THE MODEL SEES</text>
+
+      {MOUSE.map((g, i) => {
+        const y = 52 + i * 29;
+        const dropped = HUMAN[i] === 'dropped';
+        return (
+          <g class="ob__r" style={`--i:${i}`}>
+            {g !== '—' && (
+              <>
+                <rect x="14" y={y - 11} width="100" height="22" rx="5" class="ob__cell ob__cell--m"></rect>
+                <text x="64" y={y + 4} text-anchor="middle" class="t-mono ob__g">{g}</text>
+              </>
+            )}
+            {g === '—' && (
+              <>
+                <rect x="14" y={y - 11} width="100" height="22" rx="5" class="ob__cell ob__cell--x"></rect>
+                <text x="64" y={y + 4} text-anchor="middle" class="t-mono ob__g ob__g--x">Gm12345</text>
+              </>
+            )}
+            <path
+              d={`M118 ${y} C 190 ${y}, 240 ${y}, ${dropped ? 300 : 390} ${y}`}
+              class={dropped ? 'ob__wire ob__wire--x' : 'ob__wire'}
+            ></path>
+            {dropped && <text x="316" y={y + 4} class="t-mono ob__drop">no partner · dropped</text>}
+            {!dropped && (
+              <>
+                <rect x="394" y={y - 11} width="100" height="22" rx="5" class="ob__cell ob__cell--h"></rect>
+                <text x="444" y={y + 4} text-anchor="middle" class="t-mono ob__g ob__g--h">{HUMAN[i]}</text>
+                <path d={`M498 ${y} C 520 ${y}, 528 ${y}, 540 ${y}`} class="ob__wire ob__wire--in"></path>
+              </>
+            )}
+          </g>
+        );
+      })}
+
+      <rect x="540" y="38" width="86" height="162" rx="10" class="ob__vocab"></rect>
+      <text x="583" y="118" text-anchor="middle" class="t-mono ob__n">15,165</text>
+      <text x="583" y="134" text-anchor="middle" class="t-mono ob__n2">genes, fixed order</text>
+      <text x="583" y="216" text-anchor="middle" class="t-mono ob__no">no species token</text>
+    </svg>
+  </div>
+</Fig>
+
+<style>
+  .ob__h {
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    fill: var(--faint);
+  }
+  .ob__h--mid {
+    fill: var(--accent-ink);
+  }
+  .ob__cell {
+    stroke-width: 1;
+  }
+  .ob__cell--m {
+    fill: var(--accent-soft);
+    stroke: var(--line-strong);
+  }
+  .ob__cell--h {
+    fill: var(--card);
+    stroke: var(--line-strong);
+  }
+  .ob__cell--x {
+    fill: none;
+    stroke: var(--line-strong);
+    stroke-dasharray: 4 3;
+  }
+  .ob__g {
+    font-size: 12px;
+    fill: var(--text);
+  }
+  .ob__g--h {
+    fill: var(--accent-ink);
+  }
+  .ob__g--x {
+    fill: var(--faint);
+  }
+  .ob__wire {
+    fill: none;
+    stroke: var(--line-strong);
+    stroke-width: 1.2;
+  }
+  .ob__wire--in {
+    stroke: var(--accent);
+    opacity: 0.8;
+  }
+  .ob__wire--x {
+    stroke: var(--c-bad);
+    opacity: 0.5;
+    stroke-dasharray: 4 4;
+  }
+  .ob__drop {
+    font-size: 11px;
+    fill: var(--c-bad);
+    opacity: 0.85;
+  }
+  .ob__vocab {
+    fill: var(--accent-soft);
+    stroke: var(--accent);
+    stroke-opacity: 0.5;
+  }
+  .ob__n {
+    font-size: 17px;
+    fill: var(--accent-ink);
+  }
+  .ob__n2 {
+    font-size: 9.5px;
+    letter-spacing: 0.08em;
+    fill: var(--faint);
+  }
+  .ob__no {
+    font-size: 9.5px;
+    letter-spacing: 0.08em;
+    fill: var(--muted);
+  }
+  .ob__r {
+    opacity: 0;
+    animation: ob-in 0.45s var(--ease) forwards;
+    animation-delay: calc(var(--i) * 0.09s);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ob__r {
+      animation: none;
+      opacity: 1;
+    }
+  }
+  @keyframes ob-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+</style>

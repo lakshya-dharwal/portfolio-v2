@@ -8,13 +8,14 @@ interface Props {
   src: string;
   alt: string;
   caption: string;
+  kind?: string;
   width: number;
   height: number;
 }
-const { n, title, src, alt, caption, width, height } = Astro.props;
+const { n, title, src, alt, caption, kind = 'From the paper', width, height } = Astro.props;
 ---
 
-<Fig n={n} title={title} kind="From the paper" caption={caption} flush>
+<Fig n={n} title={title} kind={kind} caption={caption} flush>
   <img src={src} alt={alt} width={width} height={height} loading="lazy" decoding="async" class="pimg" />
 </Fig>
 
