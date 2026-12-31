@@ -46,7 +46,7 @@ export const places = [
   { city: 'Tempe', when: '2025', lat: 33.43, lon: -111.94, bow: 0.12, what: 'Arizona State University', note: 'Biomedical engineering degree, and the NASA ultrasound capstone.' },
   { city: 'San Francisco', when: '2026', lat: 37.77, lon: -122.42, what: 'PSView', note: 'AI engineering at PSView.' },
   { city: 'Bangalore', when: '2026', lat: 12.97, lon: 77.59, bow: 0.3, what: 'Medtronic LABS', note: 'Built AI for community health at Medtronic LABS.' },
-  { city: 'New York', when: 'Now', lat: 40.71, lon: -74.01, bow: -0.2, what: 'Home base', note: 'Where I am now.' },
+  { city: 'New York', when: 'Now', lat: 40.71, lon: -74.01, bow: -0.2, what: 'Main & Machine', note: 'AI engineering at Main & Machine.' },
 ];
 
 export type Job = {
@@ -61,6 +61,15 @@ export type Job = {
 };
 
 export const work: Job[] = [
+  {
+    org: 'Main & Machine',
+    tag: 'Current',
+    mark: 'MM',
+    role: 'AI Engineer',
+    line: 'Practical AI and automation for small businesses.',
+    dates: 'Dec 2026 –',
+    current: true,
+  },
   {
     org: 'PSView',
     tag: 'Recent',
