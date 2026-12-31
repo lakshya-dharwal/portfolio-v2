@@ -24,7 +24,7 @@ const pct = (r: number) => `${Math.round(r * 100)}%`;
 ---
 
 <Fig
-  n="03"
+  n="02"
   title="Hide most of a tumour's genes. Who can guess them back?"
   caption="Correlation between predicted and measured expression on 1,000 held-out TCGA tumours, averaged over three masking seeds. <b>BridgeRNA holds 0.90 with 70% of genes hidden</b> — the number in NASA's announcement — while the larger BulkFormer-147M falls apart. But the dashed line is the one I keep looking at: predicting each gene's average value across the training set, ignoring the sample entirely, scores 0.81 at <i>every</i> masking ratio. Read the gap against that, not against zero. Numbers from NASA's own <a class='u' href='https://github.com/nasa/BridgeRNA/tree/main/benchmarks/imputation' target='_blank' rel='noopener'>imputation benchmark</a>; the repo notes the two models score over different gene vocabularies (15,165 vs 20,010), so the comparison between them is looser than it looks."
 >
